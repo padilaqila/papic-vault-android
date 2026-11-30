@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Pure white PAPIC symbol on obsidian/black launcher background -->
+    <group
+        android:translateX="24.09"
+        android:translateY="30.5">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M50.37,9.33h9.45a18.9,18.9,0,0,1,-18.9,18.9h0A35.34,35.34,0,0,0,11.63,43.79L9.45,47H0L12.7,0H50.37V9.33H31.6a9.45,9.45,0,0,0,-9.45,9.45H40.92A9.45,9.45,0,0,0,50.37,9.33Z" />
+    </group>
+</vector>

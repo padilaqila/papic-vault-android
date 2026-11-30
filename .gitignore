@@ -1,0 +1,23 @@
+# Android & Gradle build artifacts
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml
+.cxx/
+captures/
+
+# Secrets & Keystores (never commit)
+.env
+.env.*
+*.jks
+*.keystore
+
+# Local agent tooling
+.agents/
+skills-lock.json
+
+# OS files
+.DS_Store
+Thumbs.db
