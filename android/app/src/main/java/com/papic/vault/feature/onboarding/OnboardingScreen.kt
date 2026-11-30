@@ -54,6 +54,7 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +91,7 @@ import com.papic.vault.core.designsystem.PinIndicatorDots
 import com.papic.vault.core.designsystem.PinKeypad
 import com.papic.vault.core.designsystem.RecoveryPhraseInputGrid
 import com.papic.vault.core.designsystem.SecureScreenEffect
+import com.papic.vault.core.designsystem.tr
 import com.papic.vault.core.session.VaultSessionManager
 import kotlinx.coroutines.launch
 
@@ -112,6 +114,7 @@ fun OnboardingScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val headerState by sessionManager.headerState.collectAsState()
 
     var step by remember { mutableStateOf(OnboardingStep.WELCOME) }
     var isRestorePath by remember { mutableStateOf(false) }
@@ -249,6 +252,8 @@ fun OnboardingScreen(
                     when (currentStep) {
                         OnboardingStep.WELCOME -> {
                             WelcomeStepContent(
+                                currentLang = headerState.languageCode,
+                                onSelectLang = { code -> scope.launch { sessionManager.headerStore.setLanguageCode(code) } },
                                 onStartNew = {
                                     isRestorePath = false
                                     step = OnboardingStep.SECURITY_PLEDGE
@@ -268,27 +273,27 @@ fun OnboardingScreen(
                                     .verticalScroll(rememberScrollState())
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    Text("Prinsip Keamanan", style = PapicType.DisplayMedium)
+                                    Text(tr("Prinsip Keamanan", "Security Principles"), style = PapicType.DisplayMedium)
                                     Text(
-                                        "Tiga hal penting sebelum Anda memulai:",
+                                        tr("Tiga hal penting sebelum Anda memulai:", "Three key things before you begin:"),
                                         style = PapicType.BodyMedium
                                     )
                                     Spacer(Modifier.height(4.dp))
 
                                     SecurityHighlightRow(
                                         icon = Icons.Outlined.Shield,
-                                        title = "Terenkripsi di Perangkat",
-                                        desc = "Data dikunci lokal dengan AES-256 dan Android Keystore."
+                                        title = tr("Terenkripsi di Perangkat", "Encrypted On-Device"),
+                                        desc = tr("Data dikunci lokal dengan AES-256 dan Android Keystore.", "All data stays locked locally with AES-256 and Android Keystore.")
                                     )
                                     SecurityHighlightRow(
                                         icon = Icons.Outlined.Key,
-                                        title = "12 Kata Pemulihan",
-                                        desc = "Hanya Anda pemegang kunci. Kehilangan kunci & cadangan berarti data tidak dapat dipulihkan."
+                                        title = tr("12 Kata Pemulihan", "12-Word Recovery Key"),
+                                        desc = tr("Hanya Anda pemegang kunci. Kehilangan kunci & cadangan berarti data tidak dapat dipulihkan.", "Only you hold the key. Losing both the key and backup means data cannot be recovered.")
                                     )
                                     SecurityHighlightRow(
                                         icon = Icons.Outlined.Backup,
-                                        title = "Cadangan Berkala",
-                                        desc = "Buat berkas .pvault secara rutin agar aman jika perangkat hilang atau rusak."
+                                        title = tr("Cadangan Berkala", "Regular Backups"),
+                                        desc = tr("Buat berkas .pvault secara rutin agar aman jika perangkat hilang atau rusak.", "Export encrypted .pvault backups regularly to protect against device loss.")
                                     )
 
                                     Spacer(Modifier.height(4.dp))
@@ -309,7 +314,10 @@ fun OnboardingScreen(
                                             )
                                             Spacer(Modifier.width(8.dp))
                                             Text(
-                                                "Saya memahami dan siap menjaga PIN, 12 kata pemulihan, serta cadangan saya.",
+                                                tr(
+                                                    "Saya memahami dan siap menjaga PIN, 12 kata pemulihan, serta cadangan saya.",
+                                                    "I understand and agree to safeguard my PIN, 12-word recovery phrase, and backups."
+                                                ),
                                                 style = PapicType.BodySmall.copy(color = PapicColors.TextPrimary)
                                             )
                                         }
@@ -317,7 +325,7 @@ fun OnboardingScreen(
                                 }
 
                                 PapicPrimaryButton(
-                                    text = "Lanjutkan",
+                                    text = tr("Lanjutkan", "Continue"),
                                     enabled = securityAgreed,
                                     onClick = {
                                         step = if (isRestorePath) OnboardingStep.RESTORE_PICK_FILE else OnboardingStep.PROFILE_NAME
@@ -733,6 +741,8 @@ fun OnboardingScreen(
 
 @Composable
 private fun WelcomeStepContent(
+    currentLang: String,
+    onSelectLang: (String) -> Unit,
     onStartNew: () -> Unit,
     onStartRestore: () -> Unit
 ) {
@@ -765,7 +775,38 @@ private fun WelcomeStepContent(
             .fillMaxSize()
             .padding(vertical = 12.dp)
     ) {
-        Spacer(Modifier.height(16.dp))
+        // Sleek ID | EN language switcher pill at top-right
+        Row(
+            horizontalArrangement = Arrangement.End,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(PapicRadius.Pill)
+                    .background(PapicColors.SurfaceCard)
+                    .border(1.dp, PapicColors.BorderSubtle, PapicRadius.Pill)
+                    .padding(3.dp)
+            ) {
+                listOf("id" to "ID", "en" to "EN").forEach { (code, label) ->
+                    val active = currentLang == code
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .clip(PapicRadius.Pill)
+                            .background(if (active) PapicColors.SurfaceInverse else Color.Transparent)
+                            .clickable { onSelectLang(code) }
+                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = label,
+                            style = PapicType.LabelSmall.copy(
+                                color = if (active) PapicColors.TextOnInverse else PapicColors.TextSecondary
+                            )
+                        )
+                    }
+                }
+            }
+        }
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -807,7 +848,10 @@ private fun WelcomeStepContent(
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Brankas pribadi & keluarga\nterenkripsi penuh di perangkat Anda.",
+                text = tr(
+                    "Brankas pribadi & keluarga\nterenkripsi penuh di perangkat Anda.",
+                    "Private personal & family vault\nfully encrypted on your device."
+                ),
                 style = PapicType.BodyLarge.copy(color = PapicColors.TextSecondary),
                 textAlign = TextAlign.Center
             )
@@ -818,12 +862,12 @@ private fun WelcomeStepContent(
             modifier = Modifier.fillMaxWidth()
         ) {
             PapicPrimaryButton(
-                text = "Mulai",
+                text = tr("Mulai", "Get Started"),
                 icon = Icons.Outlined.Lock,
                 onClick = onStartNew
             )
             PapicSecondaryButton(
-                text = "Pulihkan Cadangan (.pvault)",
+                text = tr("Pulihkan Cadangan (.pvault)", "Restore Backup (.pvault)"),
                 icon = Icons.Outlined.Restore,
                 onClick = onStartRestore
             )

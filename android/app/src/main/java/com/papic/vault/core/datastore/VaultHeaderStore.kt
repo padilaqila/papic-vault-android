@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.util.Locale
 
 private val Context.vaultHeaderDataStore: DataStore<Preferences> by preferencesDataStore(name = "papic_vault_header")
 
@@ -36,7 +37,8 @@ data class VaultHeaderState(
     val lastDataModifiedEpochMs: Long = 0L,
     val activeProfileId: String = "",
     val bioPromptDismissed: Boolean = false,
-    val isLightTheme: Boolean = false
+    val isLightTheme: Boolean = false,
+    val languageCode: String = if (Locale.getDefault().language.equals("en", ignoreCase = true)) "en" else "id"
 ) {
     /**
      * Returns true if new data was added/modified after last backup AND either
@@ -82,6 +84,7 @@ class VaultHeaderStore(private val context: Context) {
         val ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
         val BIO_PROMPT_DISMISSED = booleanPreferencesKey("bio_prompt_dismissed")
         val IS_LIGHT_THEME = booleanPreferencesKey("is_light_theme")
+        val LANGUAGE_CODE = stringPreferencesKey("language_code")
     }
 
     val stateFlow: Flow<VaultHeaderState> = context.vaultHeaderDataStore.data.map { p ->
@@ -105,7 +108,8 @@ class VaultHeaderStore(private val context: Context) {
             lastDataModifiedEpochMs = p[Keys.LAST_DATA_MODIFIED_EPOCH_MS] ?: 0L,
             activeProfileId = p[Keys.ACTIVE_PROFILE_ID] ?: "",
             bioPromptDismissed = p[Keys.BIO_PROMPT_DISMISSED] ?: false,
-            isLightTheme = p[Keys.IS_LIGHT_THEME] ?: false
+            isLightTheme = p[Keys.IS_LIGHT_THEME] ?: false,
+            languageCode = p[Keys.LANGUAGE_CODE] ?: if (Locale.getDefault().language.equals("en", ignoreCase = true)) "en" else "id"
         )
     }
 
@@ -214,6 +218,10 @@ class VaultHeaderStore(private val context: Context) {
 
     suspend fun setLightTheme(light: Boolean) {
         context.vaultHeaderDataStore.edit { it[Keys.IS_LIGHT_THEME] = light }
+    }
+
+    suspend fun setLanguageCode(code: String) {
+        context.vaultHeaderDataStore.edit { it[Keys.LANGUAGE_CODE] = code }
     }
 
     suspend fun setBioPromptDismissed(dismissed: Boolean) {

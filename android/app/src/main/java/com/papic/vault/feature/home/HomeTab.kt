@@ -92,6 +92,7 @@ import com.papic.vault.core.designsystem.PapicSecondaryButton
 import com.papic.vault.core.designsystem.PapicSpacing
 import com.papic.vault.core.designsystem.PapicTextField
 import com.papic.vault.core.designsystem.PapicType
+import com.papic.vault.core.designsystem.tr
 import com.papic.vault.core.model.CredentialCategory
 import com.papic.vault.core.model.CredentialTemplates
 import com.papic.vault.core.session.VaultSessionManager
@@ -100,17 +101,18 @@ import java.util.UUID
 
 private data class HomeFilterOption(
     val code: String,
-    val label: String,
+    val labelId: String,
+    val labelEn: String,
     val icon: ImageVector
 )
 
 private val HOME_FILTERS = listOf(
-    HomeFilterOption("ALL", "Semua", Icons.Outlined.GridView),
-    HomeFilterOption("FAV", "Favorit", Icons.Outlined.StarOutline),
-    HomeFilterOption("LOGIN", "Akun", Icons.Outlined.Key),
-    HomeFilterOption("CARD", "Kartu", Icons.Outlined.CreditCard),
-    HomeFilterOption("BANK", "Bank", Icons.Outlined.AccountBalance),
-    HomeFilterOption("IDENTITY", "Identitas", Icons.Outlined.Badge)
+    HomeFilterOption("ALL", "Semua", "All", Icons.Outlined.GridView),
+    HomeFilterOption("FAV", "Favorit", "Favorites", Icons.Outlined.StarOutline),
+    HomeFilterOption("LOGIN", "Akun", "Accounts", Icons.Outlined.Key),
+    HomeFilterOption("CARD", "Kartu", "Cards", Icons.Outlined.CreditCard),
+    HomeFilterOption("BANK", "Bank", "Banks", Icons.Outlined.AccountBalance),
+    HomeFilterOption("IDENTITY", "Identitas", "Identity", Icons.Outlined.Badge)
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -310,7 +312,7 @@ fun HomeTab(
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    "Perlu Backup",
+                                    tr("Perlu Backup", "Backup Needed"),
                                     style = PapicType.LabelSmall.copy(color = PapicColors.WarningOnContainer, fontWeight = FontWeight.Medium)
                                 )
                             }
@@ -352,7 +354,7 @@ fun HomeTab(
                                 ) {
                                     Icon(Icons.Rounded.Add, contentDescription = null, tint = PapicColors.InteractiveFocus, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Profil", style = PapicType.LabelMedium.copy(color = PapicColors.TextLink))
+                                    Text(tr("Profil", "Profile"), style = PapicType.LabelMedium.copy(color = PapicColors.TextLink))
                                 }
                             }
                         }
@@ -369,7 +371,7 @@ fun HomeTab(
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = "Data Tersimpan",
+                            text = tr("Data Tersimpan", "Saved Items"),
                             style = PapicType.BodyMedium.copy(color = PapicColors.TextTertiary),
                             modifier = Modifier.padding(bottom = 7.dp)
                         )
@@ -387,7 +389,7 @@ fun HomeTab(
                                 .clickable(onClick = onNavigateToCredentials)
                                 .padding(vertical = 2.dp)
                         ) {
-                            Text("$credCount Kredensial", style = PapicType.LabelMedium.copy(color = PapicColors.TextSecondary))
+                            Text(tr("$credCount Kredensial", "$credCount Credentials"), style = PapicType.LabelMedium.copy(color = PapicColors.TextSecondary))
                             Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = PapicColors.TextTertiary, modifier = Modifier.size(15.dp))
                         }
                         Row(
@@ -397,7 +399,7 @@ fun HomeTab(
                                 .clickable(onClick = onNavigateToNotes)
                                 .padding(vertical = 2.dp)
                         ) {
-                            Text("$noteCount Catatan", style = PapicType.LabelMedium.copy(color = PapicColors.TextSecondary))
+                            Text(tr("$noteCount Catatan", "$noteCount Notes"), style = PapicType.LabelMedium.copy(color = PapicColors.TextSecondary))
                             Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = PapicColors.TextTertiary, modifier = Modifier.size(15.dp))
                         }
                     }
@@ -412,10 +414,13 @@ fun HomeTab(
                             Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = PapicColors.WarningMain, modifier = Modifier.size(19.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("Belum Dicadangkan", style = PapicType.Subheading.copy(color = PapicColors.WarningOnContainer))
+                                Text(tr("Belum Dicadangkan", "Not Backed Up"), style = PapicType.Subheading.copy(color = PapicColors.WarningOnContainer))
                                 Spacer(Modifier.height(2.dp))
                                 Text(
-                                    "Cadangkan data baru agar aman jika HP hilang atau rusak.",
+                                    tr(
+                                        "Cadangkan data baru agar aman jika HP hilang atau rusak.",
+                                        "Back up your latest data to avoid losing it if your phone is lost or damaged."
+                                    ),
                                     style = PapicType.BodySmall
                                 )
                             }
@@ -430,7 +435,7 @@ fun HomeTab(
                                 modifier = Modifier.weight(1f)
                             )
                             PapicSecondaryButton(
-                                text = "Simpan Lokal",
+                                text = tr("Simpan Lokal", "Save Locally"),
                                 onClick = onNavigateToBackup,
                                 modifier = Modifier.weight(1f)
                             )
@@ -466,13 +471,13 @@ fun HomeTab(
                             .padding(vertical = 32.dp)
                     ) {
                         Text(
-                            text = if (activeCredentials.isEmpty()) "Belum ada data" else "Tidak ada data di filter ini",
+                            text = if (activeCredentials.isEmpty()) tr("Belum ada data", "No items yet") else tr("Tidak ada data di filter ini", "No items in this filter"),
                             style = PapicType.Subheading
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = if (activeCredentials.isEmpty()) "Ketuk + Tambah di kanan bawah untuk menyimpan data pertama."
-                            else "Pilih kategori lain atau ketuk + Tambah.",
+                            text = if (activeCredentials.isEmpty()) tr("Ketuk + Tambah di kanan bawah untuk menyimpan data pertama.", "Tap + Add below to save your first item.")
+                            else tr("Pilih kategori lain atau ketuk + Tambah.", "Try another filter or tap + Add."),
                             style = PapicType.BodySmall
                         )
                     }
@@ -524,7 +529,7 @@ fun HomeTab(
         ExtendedFloatingActionButton(
             onClick = { showQuickAddSheet = true },
             icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-            text = { Text("Tambah", style = PapicType.LabelLarge.copy(color = PapicColors.TextOnInverse)) },
+            text = { Text(tr("Tambah", "Add"), style = PapicType.LabelLarge.copy(color = PapicColors.TextOnInverse)) },
             containerColor = PapicColors.SurfaceInverse,
             contentColor = PapicColors.TextOnInverse,
             shape = PapicRadius.Pill,
@@ -550,16 +555,16 @@ fun HomeTab(
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 32.dp)
             ) {
-                Text("Tambah Data", style = PapicType.HeadingMedium)
+                Text(tr("Tambah Data", "Add Item"), style = PapicType.HeadingMedium)
                 Spacer(Modifier.height(4.dp))
 
                 val addItems = listOf(
-                    Triple(Icons.Outlined.Key, "Akun & Login") { onQuickAddCredential(CredentialCategory.LOGIN) },
-                    Triple(Icons.Outlined.CreditCard, "Kartu Debit / Kredit") { onQuickAddCredential(CredentialCategory.CARD) },
-                    Triple(Icons.Outlined.AccountBalance, "Rekening Bank") { onQuickAddCredential(CredentialCategory.BANK) },
-                    Triple(Icons.Outlined.Badge, "Identitas (KTP / KK / Paspor)") { onQuickAddCredential(CredentialCategory.IDENTITY) },
-                    Triple(Icons.Outlined.AccountBalanceWallet, "Dompet Kripto") { onQuickAddCredential(CredentialCategory.CRYPTO) },
-                    Triple(Icons.Outlined.Description, "Catatan") { onQuickAddNote() }
+                    Triple(Icons.Outlined.Key, tr("Akun & Login", "Account & Login")) { onQuickAddCredential(CredentialCategory.LOGIN) },
+                    Triple(Icons.Outlined.CreditCard, tr("Kartu Debit / Kredit", "Debit / Credit Card")) { onQuickAddCredential(CredentialCategory.CARD) },
+                    Triple(Icons.Outlined.AccountBalance, tr("Rekening Bank", "Bank Account")) { onQuickAddCredential(CredentialCategory.BANK) },
+                    Triple(Icons.Outlined.Badge, tr("Identitas (KTP / KK / Paspor)", "Identity (ID / Passport)")) { onQuickAddCredential(CredentialCategory.IDENTITY) },
+                    Triple(Icons.Outlined.AccountBalanceWallet, tr("Dompet Kripto", "Crypto Wallet")) { onQuickAddCredential(CredentialCategory.CRYPTO) },
+                    Triple(Icons.Outlined.Description, tr("Catatan", "Note")) { onQuickAddNote() }
                 )
 
                 addItems.forEachIndexed { idx, (icon, label, action) ->
@@ -750,7 +755,7 @@ private fun HomeFilterTile(
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            text = option.label,
+            text = tr(option.labelId, option.labelEn),
             style = PapicType.LabelMedium.copy(
                 color = if (selected) PapicColors.TextOnInverse else PapicColors.TextSecondary,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium

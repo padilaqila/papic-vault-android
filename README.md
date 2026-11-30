@@ -1,35 +1,57 @@
-# PAPIC Vault (Android)
+# PAPIC Vault
 
-**PAPIC Vault** adalah brankas digital pribadi & keluarga berbasis **Native Android (Kotlin + Jetpack Compose)** yang bekerja **100% offline** tanpa izin `INTERNET` sama sekali.
+**Private, 100% Offline Personal & Family Digital Vault for Android (Kotlin + Jetpack Compose).**  
+*Brankas Digital Pribadi & Keluarga 100% Offline untuk Android — Tanpa Izin Internet.*
 
-## Fitur Utama
-- **Zero-Internet Architecture:** Izin `android.permission.INTERNET` dan `ACCESS_NETWORK_STATE` diblokir permanen di `AndroidManifest.xml`.
-- **Enkripsi Berlapis:** Database lokal SQLCipher AES-256 + enkripsi per-field AES-256-GCM + Argon2id KDF + Android Keystore + Biometrik (`BiometricPrompt`).
+[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)](releases/PAPIC-Vault-v1.5.0.apk)
+[![Internet Permission](https://img.shields.io/badge/Internet%20Permission-NONE-0F172A)](#security-architecture)
+[![Language](https://img.shields.io/badge/Languages-English%20%7C%20Bahasa%20Indonesia-2563EB)](#features)
+
+---
+
+## Download APK / Unduh APK
+- **[PAPIC-Vault-v1.5.0.apk](releases/PAPIC-Vault-v1.5.0.apk)** (`minSdk 26` · `targetSdk 35` · `arm64-v8a` & `armeabi-v7a`)
+
+---
+
+## English
+
+### Why PAPIC Vault?
+PAPIC Vault stores passwords, debit/credit cards, bank accounts, identity documents, crypto wallets, encrypted attachments, and personal notes strictly on your Android device — with **zero `INTERNET` permission** at the OS level.
+
+### Key Features
+- **Zero-Network Guarantee:** `android.permission.INTERNET` and `ACCESS_NETWORK_STATE` are explicitly stripped in `AndroidManifest.xml`.
+- **Layered Encryption:** SQLCipher AES-256 local database + AES-256-GCM per-field encryption + Argon2id KDF + Android Keystore + Biometric unlock.
+- **12-Word BIP39 Recovery Phrase:** Offline key recovery and PIN-verified phrase rotation.
+- **Encrypted `.pvault` Backups:** Export locally or share directly to Google Drive, with full restore or safe merge.
+- **Family Multi-Profiles:** Keep personal and family members' vaults cleanly separated with a compact horizontal switcher.
+- **Modern UX:** Seamless Home dashboard, portrait card silhouette with 1-tap copy (Card Number & CVC), auto-spaced 16-digit Card/ID input, Google Keep-style notes, Dark & Light themes, and instant **English / Bahasa Indonesia** switching.
+- **Offline Activity Log:** Tracks logins, item views, copies, backups, and screenshot detections locally.
+
+---
+
+## Bahasa Indonesia
+
+### Tentang PAPIC Vault
+PAPIC Vault adalah brankas digital pribadi dan keluarga untuk menyimpan akun, kartu debit/kredit, rekening bank, identitas (KTP/KK/Paspor), dompet kripto, catatan, serta lampiran foto/PDF secara **100% offline** di perangkat Anda tanpa izin internet sama sekali.
+
+### Fitur Utama
+- **Tanpa Izin Internet:** `INTERNET` & `ACCESS_NETWORK_STATE` diblokir permanen di `AndroidManifest.xml`.
+- **Enkripsi Berlapis:** Database lokal SQLCipher AES-256 + enkripsi per-field AES-256-GCM + Argon2id + Android Keystore + Biometrik.
 - **Kunci Pemulihan 12 Kata (BIP39):** Pemulihan offline dan rotasi kunci yang dilindungi verifikasi PIN.
-- **Cadangan Terenkripsi (`.pvault`):** Ekspor ke perangkat atau bagikan langsung ke Google Drive, serta pemulihan penuh/gabung (*merge*).
-- **Multi-Profil Keluarga:** Isolasi data per anggota keluarga dengan slider profil horizontal yang ringkas.
-- **Kategori Lengkap:** Akun & Login, Kartu (siluet portrait dengan 1-tap salin Nomor & CVC), Rekening Bank populer Indonesia, Identitas (auto-spasi & validasi 16 digit NIK/KK), Dompet Kripto, Catatan ala Google Keep, serta Lampiran foto/PDF terenkripsi.
-- **Log Aktivitas Offline:** Mencatat riwayat login, akses data, salin, backup, dan deteksi screenshot secara lokal.
-- **Tema Gelap & Terang:** Mendukung mode gelap dan terang adaptif untuk layar HP kecil hingga tablet.
+- **Cadangan Terenkripsi (`.pvault`):** Simpan lokal atau bagikan langsung ke Google Drive, mendukung pemulihan penuh maupun gabung (*merge*).
+- **Multi-Profil Keluarga & Dwi-Bahasa:** Pisahkan ruang brankas per anggota keluarga, lengkap dengan pilihan bahasa **Indonesia & English**, tema **Gelap & Terang**, serta **Log Aktivitas** offline.
 
-## Unduh APK Rilis
-- [PAPIC-Vault-v1.4.1.apk](releases/PAPIC-Vault-v1.4.1.apk) (`minSdk 26`, `targetSdk 35`, `arm64-v8a` & `armeabi-v7a`)
+---
 
-## Struktur Proyek
-```text
-├── android/          # Aplikasi Native Android (Kotlin + Jetpack Compose + Room/SQLCipher)
-├── docs/             # PRD.md & design.md
-└── releases/         # Build APK rilis siap pasang
-```
-
-## Build dari Source
-1. Pastikan **JDK 17** dan **Android SDK 35** terpasang, lalu buat `android/local.properties` berisi `sdk.dir=<path-to-android-sdk>`.
-2. Jalankan unit test dan build APK rilis:
+## Build from Source
+1. Install **JDK 17** and **Android SDK 35**, then configure `android/local.properties` (`sdk.dir=<path-to-sdk>`).
+2. Run unit tests & build the release APK:
    ```bash
    cd android
    gradle testDebugUnitTest assembleRelease --no-daemon
    ```
-3. Output APK berada di `android/app/build/outputs/apk/release/PAPIC-Vault-v<version>.apk`.
+3. Output APK: `android/app/build/outputs/apk/release/PAPIC-Vault-v1.5.0.apk`.
 
-## Kontak
+## Contact
 - Developer: `padilaqila@gmail.com`

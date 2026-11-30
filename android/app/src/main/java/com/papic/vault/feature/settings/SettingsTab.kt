@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Pin
@@ -88,6 +89,7 @@ import com.papic.vault.core.designsystem.PapicType
 import com.papic.vault.core.designsystem.QrCodeHelper
 import com.papic.vault.core.designsystem.RecoveryPhraseInputGrid
 import com.papic.vault.core.designsystem.SecureScreenEffect
+import com.papic.vault.core.designsystem.tr
 import com.papic.vault.core.session.VaultSessionManager
 import com.papic.vault.feature.auth.BiometricHelper
 import kotlinx.coroutines.launch
@@ -197,8 +199,8 @@ fun SettingsTab(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Pengaturan", style = PapicType.HeadingLarge)
-                Text("v1.4.1", style = PapicType.LabelMedium.copy(color = PapicColors.TextTertiary))
+                Text(tr("Pengaturan", "Settings"), style = PapicType.HeadingLarge)
+                Text("v1.5.0", style = PapicType.LabelMedium.copy(color = PapicColors.TextTertiary))
             }
         }
 
@@ -216,7 +218,40 @@ fun SettingsTab(
             }
         }
 
-        // ─── Section 1: Theme Toggle (Dark & Light) ──────────────────────────
+        // ─── Section 1: Language & Theme Toggle ──────────────────────────────
+        item {
+            PapicCard(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Language, contentDescription = null, tint = PapicColors.InteractiveFocus, modifier = Modifier.size(21.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(tr("Bahasa", "Language"), style = PapicType.Subheading)
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf("id" to "Indonesia", "en" to "English").forEach { (code, label) ->
+                        val active = headerState.languageCode == code
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .clip(PapicRadius.Md)
+                                .background(if (active) PapicColors.SurfaceInverse else PapicColors.SurfaceCardStrong)
+                                .border(1.dp, if (active) PapicColors.SurfaceInverse else PapicColors.BorderSubtle, PapicRadius.Md)
+                                .clickable { scope.launch { sessionManager.headerStore.setLanguageCode(code) } }
+                        ) {
+                            Text(
+                                text = label,
+                                style = PapicType.LabelLarge.copy(
+                                    color = if (active) PapicColors.TextOnInverse else PapicColors.TextSecondary
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             PapicCard(modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -227,11 +262,11 @@ fun SettingsTab(
                         modifier = Modifier.size(21.dp)
                     )
                     Spacer(Modifier.width(12.dp))
-                    Text("Tampilan", style = PapicType.Subheading)
+                    Text(tr("Tampilan", "Appearance"), style = PapicType.Subheading)
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf(false to "Gelap", true to "Terang").forEach { (isLight, label) ->
+                    listOf(false to tr("Gelap", "Dark"), true to tr("Terang", "Light")).forEach { (isLight, label) ->
                         val active = headerState.isLightTheme == isLight
                         Box(
                             contentAlignment = Alignment.Center,
@@ -257,7 +292,7 @@ fun SettingsTab(
 
         // ─── Section 2: Offline Backup + Direct Google Drive Share ───────────
         item {
-            Text("Cadangan (.pvault)", style = PapicType.HeadingSmall)
+            Text(tr("Cadangan (.pvault)", "Backup (.pvault)"), style = PapicType.HeadingSmall)
         }
 
         item {
@@ -266,11 +301,11 @@ fun SettingsTab(
                     Icon(Icons.Outlined.Backup, contentDescription = null, tint = PapicColors.InteractiveFocus, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Cadangan Terenkripsi", style = PapicType.Subheading)
+                        Text(tr("Cadangan Terenkripsi", "Encrypted Backup"), style = PapicType.Subheading)
                         val lastStr = if (headerState.lastBackupEpochMs > 0L) {
-                            SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(headerState.lastBackupEpochMs))
-                        } else "Belum dicadangkan"
-                        Text("Terakhir: $lastStr", style = PapicType.LabelSmall)
+                            SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(headerState.lastBackupEpochMs))
+                        } else tr("Belum dicadangkan", "Never backed up")
+                        Text(tr("Terakhir: $lastStr", "Last: $lastStr"), style = PapicType.LabelSmall)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -279,7 +314,7 @@ fun SettingsTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Sertakan lampiran foto / PDF", style = PapicType.BodySmall)
+                    Text(tr("Sertakan lampiran foto / PDF", "Include photo / PDF attachments"), style = PapicType.BodySmall)
                     Switch(
                         checked = includeAttachmentsInBackup,
                         onCheckedChange = { includeAttachmentsInBackup = it },
@@ -288,20 +323,20 @@ fun SettingsTab(
                 }
                 Spacer(Modifier.height(12.dp))
                 PapicPrimaryButton(
-                    text = "Bagikan ke Google Drive",
+                    text = tr("Bagikan ke Google Drive", "Share to Google Drive"),
                     icon = Icons.Outlined.CloudUpload,
                     loading = sharingToDrive,
                     onClick = { launchShareToCloudDrive() }
                 )
                 Spacer(Modifier.height(10.dp))
                 PapicSecondaryButton(
-                    text = "Simpan ke Perangkat",
+                    text = tr("Simpan ke Perangkat", "Save to Device"),
                     icon = Icons.Outlined.Backup,
                     onClick = { launchLocalBackup() }
                 )
                 Spacer(Modifier.height(10.dp))
                 PapicSecondaryButton(
-                    text = "Pulihkan dari .pvault",
+                    text = tr("Pulihkan dari .pvault", "Restore from .pvault"),
                     icon = Icons.Outlined.Restore,
                     onClick = { showRestoreSheet = true }
                 )
@@ -310,7 +345,7 @@ fun SettingsTab(
 
         // ─── Section 3: Security & Activity Log ──────────────────────────────
         item {
-            Text("Keamanan", style = PapicType.HeadingSmall)
+            Text(tr("Keamanan", "Security"), style = PapicType.HeadingSmall)
         }
 
         item {
@@ -319,8 +354,8 @@ fun SettingsTab(
                     Icon(Icons.Outlined.History, contentDescription = null, tint = PapicColors.InteractiveFocus, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Log Aktivitas", style = PapicType.Subheading)
-                        Text("Riwayat login, akses data, salin & screenshot", style = PapicType.LabelSmall)
+                        Text(tr("Log Aktivitas", "Activity Log"), style = PapicType.Subheading)
+                        Text(tr("Riwayat login, akses data, salin & screenshot", "Login, item views, copies & screenshot history"), style = PapicType.LabelSmall)
                     }
                 }
             }
@@ -337,9 +372,9 @@ fun SettingsTab(
                         Icon(Icons.Outlined.Fingerprint, contentDescription = null, tint = PapicColors.AccentSecondary, modifier = Modifier.size(21.dp))
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text("Biometrik", style = PapicType.Subheading)
+                            Text(tr("Biometrik", "Biometrics"), style = PapicType.Subheading)
                             Text(
-                                if (bioHardwareAvailable) "Sidik jari / wajah" else "Sensor belum aktif",
+                                if (bioHardwareAvailable) tr("Sidik jari / wajah", "Fingerprint / face") else tr("Sensor belum aktif", "Sensor unavailable"),
                                 style = PapicType.LabelSmall
                             )
                         }
@@ -378,8 +413,8 @@ fun SettingsTab(
                     Icon(Icons.Outlined.Pin, contentDescription = null, tint = PapicColors.AccentSecondary, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Ganti PIN", style = PapicType.Subheading)
-                        Text("Perbarui PIN 6-digit pembuka brankas", style = PapicType.LabelSmall)
+                        Text(tr("Ganti PIN", "Change PIN"), style = PapicType.Subheading)
+                        Text(tr("Perbarui PIN 6-digit pembuka brankas", "Update your 6-digit vault PIN"), style = PapicType.LabelSmall)
                     }
                 }
             }
@@ -391,8 +426,8 @@ fun SettingsTab(
                     Icon(Icons.Outlined.Key, contentDescription = null, tint = PapicColors.AccentSecondary, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Ganti 12 Kata Recovery", style = PapicType.Subheading)
-                        Text("Memerlukan verifikasi PIN sebelum membuat kunci baru", style = PapicType.LabelSmall)
+                        Text(tr("Ganti 12 Kata Recovery", "Rotate 12-Word Recovery"), style = PapicType.Subheading)
+                        Text(tr("Memerlukan verifikasi PIN sebelum membuat kunci baru", "Requires PIN verification before generating new words"), style = PapicType.LabelSmall)
                     }
                 }
             }
@@ -403,11 +438,11 @@ fun SettingsTab(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Timer, contentDescription = null, tint = PapicColors.AccentSecondary, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(12.dp))
-                    Text("Kunci Otomatis", style = PapicType.Subheading)
+                    Text(tr("Kunci Otomatis", "Auto-Lock"), style = PapicType.Subheading)
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf(60 to "1 mnt", 180 to "3 mnt", 300 to "5 mnt", 600 to "10 mnt").forEach { (sec, label) ->
+                    listOf(60 to tr("1 mnt", "1 min"), 180 to tr("3 mnt", "3 min"), 300 to tr("5 mnt", "5 min"), 600 to tr("10 mnt", "10 min")).forEach { (sec, label) ->
                         val active = headerState.autoLockSeconds == sec
                         Box(
                             contentAlignment = Alignment.Center,
@@ -438,7 +473,7 @@ fun SettingsTab(
 
         // ─── Section 4: System Permissions, Support & Donation ───────────────
         item {
-            Text("Lainnya", style = PapicType.HeadingSmall)
+            Text(tr("Lainnya", "More"), style = PapicType.HeadingSmall)
         }
 
         item {
@@ -446,7 +481,7 @@ fun SettingsTab(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.VerifiedUser, contentDescription = null, tint = PapicColors.SuccessMain, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(12.dp))
-                    Text("Izin Sistem Android", style = PapicType.Subheading)
+                    Text(tr("Izin Sistem Android", "Android Permissions"), style = PapicType.Subheading)
                 }
             }
         }
@@ -457,8 +492,8 @@ fun SettingsTab(
                     Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, tint = Color(0xFFFB7185), modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Donasi QRIS", style = PapicType.Subheading)
-                        Text("Dukung pengembangan aplikasi", style = PapicType.LabelSmall)
+                        Text(tr("Donasi QRIS", "Donate via QRIS"), style = PapicType.Subheading)
+                        Text(tr("Dukung pengembangan aplikasi", "Support ongoing development"), style = PapicType.LabelSmall)
                     }
                     Icon(Icons.Outlined.QrCode2, contentDescription = null, tint = PapicColors.TextTertiary, modifier = Modifier.size(20.dp))
                 }
@@ -471,7 +506,7 @@ fun SettingsTab(
                     Icon(Icons.Outlined.Email, contentDescription = null, tint = PapicColors.InteractiveFocus, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Hubungi Developer", style = PapicType.Subheading)
+                        Text(tr("Hubungi Developer", "Contact Developer"), style = PapicType.Subheading)
                         Text("padilaqila@gmail.com", style = PapicType.LabelSmall.copy(color = PapicColors.TextLink))
                     }
                 }
@@ -483,7 +518,7 @@ fun SettingsTab(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Info, contentDescription = null, tint = PapicColors.AccentSecondary, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(12.dp))
-                    Text("Privasi & Keamanan", style = PapicType.Subheading)
+                    Text(tr("Privasi & Keamanan", "Privacy & Security"), style = PapicType.Subheading)
                 }
             }
         }
@@ -493,7 +528,7 @@ fun SettingsTab(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Lock, contentDescription = null, tint = PapicColors.TextPrimary, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(12.dp))
-                    Text("Kunci Brankas", style = PapicType.Subheading)
+                    Text(tr("Kunci Brankas", "Lock Vault"), style = PapicType.Subheading)
                 }
             }
         }
@@ -504,8 +539,8 @@ fun SettingsTab(
                     Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = PapicColors.ErrorMain, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Reset Brankas", style = PapicType.Subheading.copy(color = PapicColors.ErrorOnContainer))
-                        Text("Hapus permanen seluruh data lokal", style = PapicType.LabelSmall)
+                        Text(tr("Reset Brankas", "Reset Vault"), style = PapicType.Subheading.copy(color = PapicColors.ErrorOnContainer))
+                        Text(tr("Hapus permanen seluruh data lokal", "Permanently wipe all local data"), style = PapicType.LabelSmall)
                     }
                 }
             }

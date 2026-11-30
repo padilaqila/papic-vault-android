@@ -104,6 +104,7 @@ import com.papic.vault.core.designsystem.PapicTextField
 import com.papic.vault.core.designsystem.PapicType
 import com.papic.vault.core.designsystem.SecureScreenEffect
 import com.papic.vault.core.designsystem.VirtualCard3D
+import com.papic.vault.core.designsystem.tr
 import com.papic.vault.core.model.CredentialCategory
 import com.papic.vault.core.model.CredentialTemplates
 import com.papic.vault.core.model.DecryptedField
@@ -249,8 +250,8 @@ fun CredentialsTab(
         ) {
             item {
                 Column {
-                    Text("Brankas Kredensial", style = PapicType.HeadingLarge)
-                    Text("Ruang profil: $activeProfileName · ${credentials.size} data tersimpan", style = PapicType.LabelMedium)
+                    Text(tr("Kredensial", "Vault"), style = PapicType.HeadingLarge)
+                    Text(tr("$activeProfileName · ${credentials.size} data tersimpan", "$activeProfileName · ${credentials.size} saved items"), style = PapicType.LabelMedium)
                 }
             }
 
@@ -258,7 +259,7 @@ fun CredentialsTab(
                 PapicSearchField(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
-                    placeholder = "Cari akun, kartu, bank, KTP, wallet..."
+                    placeholder = tr("Cari akun, kartu, bank, KTP, wallet...", "Search accounts, cards, banks, IDs...")
                 )
             }
 
@@ -302,10 +303,10 @@ fun CredentialsTab(
                     ) {
                         Icon(Icons.Rounded.Key, contentDescription = null, tint = PapicColors.AccentSecondary, modifier = Modifier.size(56.dp))
                         Spacer(Modifier.height(14.dp))
-                        Text("Belum Ada Kredensial", style = PapicType.HeadingSmall)
+                        Text(tr("Belum Ada Kredensial", "No Items Yet"), style = PapicType.HeadingSmall)
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Ketuk tombol + di kanan bawah untuk menyimpan akun, kartu, bank, atau identitas $activeProfileName.",
+                            tr("Ketuk tombol + di kanan bawah untuk menyimpan data baru.", "Tap + below to save your first item."),
                             style = PapicType.BodySmall
                         )
                     }
@@ -675,7 +676,7 @@ private fun CredentialEditorScreen(
 
         Spacer(Modifier.height(12.dp))
         PapicPrimaryButton(
-            text = "Simpan Terenkripsi",
+            text = tr("Simpan Terenkripsi", "Save Encrypted"),
             enabled = title.trim().isNotEmpty() && validationError == null,
             onClick = {
                 scope.launch {

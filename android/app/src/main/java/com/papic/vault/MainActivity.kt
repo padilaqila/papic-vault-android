@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
+import com.papic.vault.core.designsystem.LocalIsEnglish
 import com.papic.vault.core.designsystem.PapicColors
 import com.papic.vault.core.designsystem.PapicVaultTheme
 import com.papic.vault.core.designsystem.RecentAppsPrivacyVeil
@@ -88,6 +90,8 @@ class MainActivity : FragmentActivity() {
             val headerState by sessionManager.headerState.collectAsState()
             val isLight = headerState.isLightTheme
 
+            val isEnglish = headerState.languageCode == "en"
+
             LaunchedEffect(isLight) {
                 val barStyle = if (isLight) {
                     SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
@@ -97,7 +101,8 @@ class MainActivity : FragmentActivity() {
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
 
-            PapicVaultTheme(isLightTheme = isLight) {
+            CompositionLocalProvider(LocalIsEnglish provides isEnglish) {
+                PapicVaultTheme(isLightTheme = isLight) {
                 val lockState by sessionManager.lockState.collectAsState()
                 val veilVisible by sessionManager.isPrivacyVeilVisible.collectAsState()
 
@@ -140,6 +145,7 @@ class MainActivity : FragmentActivity() {
                     if (veilVisible) {
                         RecentAppsPrivacyVeil()
                     }
+                }
                 }
             }
         }

@@ -47,6 +47,7 @@ import com.papic.vault.core.designsystem.PapicGlassIconButton
 import com.papic.vault.core.designsystem.PapicRadius
 import com.papic.vault.core.designsystem.PapicSpacing
 import com.papic.vault.core.designsystem.PapicType
+import com.papic.vault.core.designsystem.tr
 import com.papic.vault.core.session.VaultSessionManager
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -84,8 +85,8 @@ fun ActivityLogScreen(
                 )
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("Log Aktivitas", style = PapicType.HeadingSmall)
-                    Text("Riwayat akses brankas", style = PapicType.LabelSmall)
+                    Text(tr("Log Aktivitas", "Activity Log"), style = PapicType.HeadingSmall)
+                    Text(tr("Riwayat akses brankas", "Vault access history"), style = PapicType.LabelSmall)
                 }
             }
             if (logs.isNotEmpty()) {
@@ -94,7 +95,7 @@ fun ActivityLogScreen(
                 ) {
                     Icon(Icons.Rounded.DeleteSweep, contentDescription = null, tint = PapicColors.ErrorMain, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Hapus Cache", color = PapicColors.ErrorMain, style = PapicType.LabelMedium)
+                    Text(tr("Hapus Cache", "Clear Log"), color = PapicColors.ErrorMain, style = PapicType.LabelMedium)
                 }
             }
         }

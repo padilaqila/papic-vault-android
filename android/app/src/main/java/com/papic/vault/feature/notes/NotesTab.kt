@@ -65,6 +65,7 @@ import com.papic.vault.core.designsystem.PapicRadius
 import com.papic.vault.core.designsystem.PapicSearchField
 import com.papic.vault.core.designsystem.PapicSpacing
 import com.papic.vault.core.designsystem.PapicType
+import com.papic.vault.core.designsystem.tr
 import com.papic.vault.core.session.VaultSessionManager
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -146,8 +147,8 @@ fun NotesTab(
         ) {
             item {
                 Column {
-                    Text("Catatan", style = PapicType.HeadingLarge)
-                    Text("Ruang profil: $activeProfileName · ${notes.size} catatan", style = PapicType.LabelMedium)
+                    Text(tr("Catatan", "Notes"), style = PapicType.HeadingLarge)
+                    Text(tr("$activeProfileName · ${notes.size} catatan", "$activeProfileName · ${notes.size} notes"), style = PapicType.LabelMedium)
                 }
             }
 
@@ -155,7 +156,7 @@ fun NotesTab(
                 PapicSearchField(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
-                    placeholder = "Cari catatan..."
+                    placeholder = tr("Cari catatan...", "Search notes...")
                 )
             }
 
@@ -174,10 +175,10 @@ fun NotesTab(
                             modifier = Modifier.size(56.dp)
                         )
                         Spacer(Modifier.height(14.dp))
-                        Text("Belum Ada Catatan", style = PapicType.HeadingSmall)
+                        Text(tr("Belum Ada Catatan", "No Notes Yet"), style = PapicType.HeadingSmall)
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Ketuk tombol + untuk menulis catatan cepat milik $activeProfileName.",
+                            tr("Ketuk tombol + untuk menulis catatan cepat.", "Tap + to write a quick note."),
                             style = PapicType.BodySmall
                         )
                     }
@@ -441,7 +442,7 @@ private fun KeepStyleNoteEditorScreen(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            "Simpan",
+                            tr("Simpan", "Save"),
                             style = PapicType.LabelMedium.copy(color = PapicColors.TextOnInverse)
                         )
                     }
@@ -467,7 +468,7 @@ private fun KeepStyleNoteEditorScreen(
                 decorationBox = { innerTextField ->
                     if (title.isEmpty()) {
                         Text(
-                            "Judul",
+                            tr("Judul", "Title"),
                             style = PapicType.HeadingLarge.copy(color = PapicColors.TextTertiary)
                         )
                     }
@@ -488,7 +489,7 @@ private fun KeepStyleNoteEditorScreen(
                 decorationBox = { innerTextField ->
                     if (body.isEmpty()) {
                         Text(
-                            "Tulis catatan...",
+                            tr("Tulis catatan...", "Write a note..."),
                             style = PapicType.BodyLarge.copy(color = PapicColors.TextTertiary)
                         )
                     }

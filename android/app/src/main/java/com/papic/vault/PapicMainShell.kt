@@ -57,6 +57,7 @@ import com.papic.vault.core.designsystem.PapicHeroBackground
 import com.papic.vault.core.designsystem.PapicPrimaryButton
 import com.papic.vault.core.designsystem.PapicRadius
 import com.papic.vault.core.designsystem.PapicType
+import com.papic.vault.core.designsystem.tr
 import com.papic.vault.core.model.CredentialCategory
 import com.papic.vault.core.session.VaultSessionManager
 import com.papic.vault.feature.auth.BiometricHelper
@@ -68,16 +69,17 @@ import com.papic.vault.feature.settings.SettingsTab
 import kotlinx.coroutines.launch
 
 private data class NavTabItem(
-    val label: String,
+    val labelId: String,
+    val labelEn: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 )
 
 private val NAV_TABS = listOf(
-    NavTabItem("Beranda", Icons.Rounded.Home, Icons.Outlined.Home),
-    NavTabItem("Kredensial", Icons.Rounded.Key, Icons.Outlined.Key),
-    NavTabItem("Catatan", Icons.Rounded.Description, Icons.Outlined.Description),
-    NavTabItem("Pengaturan", Icons.Rounded.Settings, Icons.Outlined.Settings)
+    NavTabItem("Beranda", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
+    NavTabItem("Kredensial", "Vault", Icons.Rounded.Key, Icons.Outlined.Key),
+    NavTabItem("Catatan", "Notes", Icons.Rounded.Description, Icons.Outlined.Description),
+    NavTabItem("Pengaturan", "Settings", Icons.Rounded.Settings, Icons.Outlined.Settings)
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -210,11 +212,11 @@ fun PapicMainShell(
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = PapicColors.SuccessMain, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "${clipboardState.label} disalin · ${clipboardState.remainingSeconds} dtk",
+                        text = tr("${clipboardState.label} disalin · ${clipboardState.remainingSeconds} dtk", "${clipboardState.label} copied · ${clipboardState.remainingSeconds}s"),
                         style = PapicType.LabelMedium.copy(color = PapicColors.TextPrimary)
                     )
                     TextButton(onClick = { sessionManager.clearClipboardNow() }) {
-                        Text("Hapus", color = PapicColors.TextLink, style = PapicType.LabelMedium)
+                        Text(tr("Hapus", "Clear"), color = PapicColors.TextLink, style = PapicType.LabelMedium)
                     }
                 }
             }
@@ -249,6 +251,7 @@ fun PapicMainShell(
                     ) {
                         NAV_TABS.forEachIndexed { index, item ->
                             val active = selectedTab == index
+                            val tabLabel = tr(item.labelId, item.labelEn)
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center,
@@ -267,14 +270,14 @@ fun PapicMainShell(
                                 ) {
                                     Icon(
                                         imageVector = if (active) item.selectedIcon else item.unselectedIcon,
-                                        contentDescription = item.label,
+                                        contentDescription = tabLabel,
                                         tint = if (active) PapicColors.AccentPrimary else PapicColors.TextTertiary,
                                         modifier = Modifier.size(24.dp)
                                     )
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = item.label,
+                                    text = tabLabel,
                                     style = PapicType.LabelSmall.copy(
                                         color = if (active) PapicColors.AccentPrimary else PapicColors.TextTertiary
                                     )
@@ -311,15 +314,18 @@ fun PapicMainShell(
                 ) {
                     Icon(Icons.Rounded.Fingerprint, contentDescription = null, tint = PapicColors.InteractiveFocus, modifier = Modifier.size(36.dp))
                 }
-                Text("Aktifkan Buka Kunci Biometrik?", style = PapicType.HeadingMedium, textAlign = TextAlign.Center)
+                Text(tr("Aktifkan Buka Kunci Biometrik?", "Enable Biometric Unlock?"), style = PapicType.HeadingMedium, textAlign = TextAlign.Center)
                 Text(
-                    "Buka brankas lebih cepat dengan sidik jari atau wajah perangkat Anda.",
+                    tr(
+                        "Buka brankas lebih cepat dengan sidik jari atau wajah perangkat Anda.",
+                        "Unlock your vault faster using your device fingerprint or face."
+                    ),
                     style = PapicType.BodySmall,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(4.dp))
                 PapicPrimaryButton(
-                    text = "Aktifkan Biometrik Sekarang",
+                    text = tr("Aktifkan Biometrik", "Enable Biometrics"),
                     icon = Icons.Rounded.Fingerprint,
                     onClick = {
                         BiometricHelper.promptEnrollBiometric(
@@ -337,10 +343,10 @@ fun PapicMainShell(
                         dismissedBioThisSession = true
                         scope.launch { sessionManager.headerStore.setBioPromptDismissed(true) }
                     }) {
-                        Text("Jangan Tanya Lagi", color = PapicColors.TextTertiary)
+                        Text(tr("Jangan Tanya Lagi", "Don't Ask Again"), color = PapicColors.TextTertiary)
                     }
                     TextButton(onClick = { dismissedBioThisSession = true }) {
-                        Text("Nanti", color = PapicColors.TextSecondary)
+                        Text(tr("Nanti", "Later"), color = PapicColors.TextSecondary)
                     }
                 }
             }
