@@ -1,58 +1,104 @@
+<div align="center">
+
 # PAPIC Vault
 
-**Private, 100% Offline Personal & Family Digital Vault for Android (Kotlin + Jetpack Compose).**  
-*Brankas Digital Pribadi & Keluarga 100% Offline untuk Android — Tanpa Izin Internet.*
+**Your Private, 100% Offline Digital Vault for Android**  
+*Brankas Digital Pribadi & Keluarga — 100% Offline Tanpa Izin Internet*
 
-[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/padilaqila/papic-vault-android/releases/latest)
-[![Internet Permission](https://img.shields.io/badge/Internet%20Permission-NONE-0F172A)](#security-architecture)
-[![Language](https://img.shields.io/badge/Languages-English%20%7C%20Bahasa%20Indonesia-2563EB)](#features)
+[![Download APK](https://img.shields.io/badge/Download-PAPIC--Vault%20v1.5.0-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/padilaqila/papic-vault-android/releases/latest/download/PAPIC-Vault-v1.5.0.apk)
+[![Releases](https://img.shields.io/badge/All%20Releases-GitHub-0F172A?style=for-the-badge&logo=github&logoColor=white)](https://github.com/padilaqila/papic-vault-android/releases)
+
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)
+![Zero Internet](https://img.shields.io/badge/Internet%20Permission-NONE-10B981)
+![Languages](https://img.shields.io/badge/Language-English%20%7C%20Indonesia-6366F1)
+
+**Choose your language:** [English](#english) · [Bahasa Indonesia](#bahasa-indonesia)
+
+</div>
 
 ---
 
-## Download APK / Unduh APK
-- **Direct Download (1-Click):** **[PAPIC-Vault-v1.5.0.apk](https://github.com/padilaqila/papic-vault-android/releases/latest/download/PAPIC-Vault-v1.5.0.apk)** (`minSdk 26` · `targetSdk 35` · `arm64-v8a` & `armeabi-v7a`)
-- **All Releases:** [GitHub Releases](https://github.com/padilaqila/papic-vault-android/releases)
-
----
-
+<a name="english"></a>
 ## English
 
-### Why PAPIC Vault?
-PAPIC Vault stores passwords, debit/credit cards, bank accounts, identity documents, crypto wallets, encrypted attachments, and personal notes strictly on your Android device — with **zero `INTERNET` permission** at the OS level.
+### Keep Your Sensitive Data Out of Notes & Chat Apps
+Most people still save bank PINs, card CVVs, family ID numbers, or account passwords inside regular notes or messaging apps. **PAPIC Vault** gives you and your family a dedicated, encrypted digital safe that stays **completely offline** on your phone — no cloud accounts, no trackers, no ads, and **zero `INTERNET` permission**.
 
-### Key Features
-- **Zero-Network Guarantee:** `android.permission.INTERNET` and `ACCESS_NETWORK_STATE` are explicitly stripped in `AndroidManifest.xml`.
-- **Layered Encryption:** SQLCipher AES-256 local database + AES-256-GCM per-field encryption + Argon2id KDF + Android Keystore + Biometric unlock.
-- **12-Word BIP39 Recovery Phrase:** Offline key recovery and PIN-verified phrase rotation.
-- **Encrypted `.pvault` Backups:** Export locally or share directly to Google Drive, with full restore or safe merge.
-- **Family Multi-Profiles:** Keep personal and family members' vaults cleanly separated with a compact horizontal switcher.
-- **Modern UX:** Seamless Home dashboard, portrait card silhouette with 1-tap copy (Card Number & CVC), auto-spaced 16-digit Card/ID input, Google Keep-style notes, Dark & Light themes, and instant **English / Bahasa Indonesia** switching.
-- **Offline Activity Log:** Tracks logins, item views, copies, backups, and screenshot detections locally.
+### What You Can Store Safely
+| Category | Highlights |
+| :--- | :--- |
+| **Accounts & Logins** | Email, social media & app logins with 2FA keys, recovery codes, and built-in password generator |
+| **Debit & Credit Cards** | Clean portrait card view with **1-tap copy** for Card Number & CVC, plus auto-spaced 16-digit validation |
+| **Bank Accounts** | Indonesian & major banks with M-Banking credentials, account numbers, and transaction PINs |
+| **Identity Documents** | National ID (NIK), Family Card (KK), Passport, and Driver's License with 16-digit formatting |
+| **Crypto Wallets** | Public addresses, network icons, seed phrases, and private keys |
+| **Personal Notes** | Simple, fast Google Keep-style notes for private memos |
+| **Encrypted Files** | Store photos & PDFs (up to 15 MB per file) encrypted directly inside your local vault |
+
+### Designed for Real People & Families
+- **Zero-Internet Guarantee:** `INTERNET` and `ACCESS_NETWORK_STATE` permissions are permanently stripped from `AndroidManifest.xml`.
+- **Military-Grade Local Encryption:** SQLCipher AES-256 database + AES-256-GCM per-field encryption + Argon2id KDF + Android Keystore + Fingerprint / Face unlock.
+- **Family Multi-Profiles:** Create separate spaces for yourself, partner, parents, or kids — switchable with a compact horizontal slider.
+- **12-Word BIP39 Recovery & `.pvault` Backup:** Recover access anytime with your 12-word phrase, export encrypted backups locally, or share directly to Google Drive.
+- **English & Bahasa Indonesia:** Switch languages anytime from the welcome screen or Settings, with Dark & Light themes included.
+- **Offline Activity Log:** Locally records unlocks, item views, copies, backups, and screenshot detections.
+
+### Quick Install (Android)
+1. Tap **[Download PAPIC-Vault-v1.5.0.apk](https://github.com/padilaqila/papic-vault-android/releases/latest/download/PAPIC-Vault-v1.5.0.apk)** on your Android phone.
+2. Open the downloaded `.apk` file (allow *"Install from this source"* if prompted).
+3. Create your 6-digit PIN, write down your **12-word recovery phrase** on paper, and you're ready!
 
 ---
 
+<a name="bahasa-indonesia"></a>
 ## Bahasa Indonesia
 
-### Tentang PAPIC Vault
-PAPIC Vault adalah brankas digital pribadi dan keluarga untuk menyimpan akun, kartu debit/kredit, rekening bank, identitas (KTP/KK/Paspor), dompet kripto, catatan, serta lampiran foto/PDF secara **100% offline** di perangkat Anda tanpa izin internet sama sekali.
+### Berhenti Menyimpan Password & Data Penting di Catatan Biasa atau Chat
+Banyak orang masih menyimpan PIN ATM, CVV kartu, foto KTP/KK, atau sandi akun di catatan bawaan HP maupun chat pribadi. **PAPIC Vault** hadir sebagai brankas digital khusus pribadi dan keluarga yang bekerja **100% offline** — tanpa akun cloud, tanpa iklan, tanpa pelacakan, dan **tidak memiliki izin `INTERNET` sama sekali**.
 
-### Fitur Utama
-- **Tanpa Izin Internet:** `INTERNET` & `ACCESS_NETWORK_STATE` diblokir permanen di `AndroidManifest.xml`.
-- **Enkripsi Berlapis:** Database lokal SQLCipher AES-256 + enkripsi per-field AES-256-GCM + Argon2id + Android Keystore + Biometrik.
-- **Kunci Pemulihan 12 Kata (BIP39):** Pemulihan offline dan rotasi kunci yang dilindungi verifikasi PIN.
-- **Cadangan Terenkripsi (`.pvault`):** Simpan lokal atau bagikan langsung ke Google Drive, mendukung pemulihan penuh maupun gabung (*merge*).
-- **Multi-Profil Keluarga & Dwi-Bahasa:** Pisahkan ruang brankas per anggota keluarga, lengkap dengan pilihan bahasa **Indonesia & English**, tema **Gelap & Terang**, serta **Log Aktivitas** offline.
+### Apa Saja yang Bisa Disimpan?
+| Kategori | Keunggulan |
+| :--- | :--- |
+| **Akun & Login** | Gmail, media sosial, dan aplikasi lengkap dengan kunci 2FA, kode pemulihan & pembuat sandi acak |
+| **Kartu Debit / Kredit** | Tampilan kartu portrait minimalis dengan **ketuk 1× untuk salin Nomor Kartu & CVC**, otomatis spasi 16 digit |
+| **Rekening Bank** | Bank populer Indonesia lengkap dengan nomor rekening, user M-Banking, dan PIN transaksi |
+| **Identitas (KTP / KK / SIM)** | Format & validasi otomatis 16 digit NIK/KK agar bebas salah ketik |
+| **Dompet Kripto** | Alamat wallet, ikon jaringan asli, seed phrase & private key |
+| **Catatan Pribadi** | Catatan cepat & simpel ala Google Keep yang tersimpan terenkripsi |
+| **Lampiran Foto & PDF** | Simpan scan KTP, kartu keluarga, atau dokumen penting hingga 15 MB per file secara terenkripsi |
+
+### Kenapa Memilih PAPIC Vault?
+- **100% Offline Tanpa Izin Internet:** Izin `INTERNET` & `ACCESS_NETWORK_STATE` diblokir permanen di level sistem Android.
+- **Keamanan Berlapis:** Database terenkripsi SQLCipher AES-256, enkripsi per-kolom AES-256-GCM, Argon2id, Android Keystore, dan buka kunci Biometrik.
+- **Multi-Profil Keluarga:** Pisahkan data milik Anda, pasangan, orang tua, atau anak dengan slider profil yang ringkas.
+- **Kunci Pemulihan 12 Kata & Backup `.pvault`:** Cadangkan data ke penyimpanan HP atau bagikan langsung ke Google Drive dalam bentuk file terenkripsi.
+- **Dwi-Bahasa & Tema Gelap/Terang:** Ganti bahasa **Indonesia / English** serta tema **Gelap / Terang** kapan saja sesuai kenyamanan.
+- **Log Aktivitas Offline:** Mencatat riwayat login, akses data, penyalinan, backup, hingga deteksi screenshot secara lokal.
+
+### Cara Pasang di HP Android
+1. Unduh **[PAPIC-Vault-v1.5.0.apk](https://github.com/padilaqila/papic-vault-android/releases/latest/download/PAPIC-Vault-v1.5.0.apk)** langsung dari HP Anda.
+2. Buka file `.apk` tersebut lalu ketuk **Install** *(izinkan pemasangan dari browser/file manager jika diminta)*.
+3. Buat PIN 6-digit, catat **12 kata pemulihan** di kertas yang aman, dan brankas siap digunakan.
 
 ---
 
-## Build from Source
-1. Install **JDK 17** and **Android SDK 35**, then configure `android/local.properties` (`sdk.dir=<path-to-sdk>`).
-2. Run unit tests & build the release APK:
+## For Developers / Build from Source
+
+```text
+├── android/    # Native Android app (Kotlin + Jetpack Compose + Room/SQLCipher)
+├── docs/       # Product requirements (PRD.md) & UI/UX specs (design.md)
+└── releases/   # Pre-built release APKs
+```
+
+1. Ensure **JDK 17** and **Android SDK 35** are installed, and set `sdk.dir=<path-to-android-sdk>` in `android/local.properties`.
+2. Run unit tests and build the release APK:
    ```bash
    cd android
    gradle testDebugUnitTest assembleRelease --no-daemon
    ```
-3. Output APK: `android/app/build/outputs/apk/release/PAPIC-Vault-v1.5.0.apk`.
+3. Release output: `android/app/build/outputs/apk/release/PAPIC-Vault-v1.5.0.apk`
 
-## Contact
-- Developer: `padilaqila@gmail.com`
+---
+
+## Support & Feedback
+Have suggestions, bug reports, or questions? Reach out at **padilaqila@gmail.com** or open a GitHub Issue.
