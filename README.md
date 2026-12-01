@@ -3,14 +3,15 @@
 **Private, 100% Offline Personal & Family Digital Vault for Android (Kotlin + Jetpack Compose).**  
 *Brankas Digital Pribadi & Keluarga 100% Offline untuk Android — Tanpa Izin Internet.*
 
-[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)](releases/PAPIC-Vault-v1.5.0.apk)
+[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/padilaqila/papic-vault-android/releases/latest)
 [![Internet Permission](https://img.shields.io/badge/Internet%20Permission-NONE-0F172A)](#security-architecture)
 [![Language](https://img.shields.io/badge/Languages-English%20%7C%20Bahasa%20Indonesia-2563EB)](#features)
 
 ---
 
 ## Download APK / Unduh APK
-- **[PAPIC-Vault-v1.5.0.apk](releases/PAPIC-Vault-v1.5.0.apk)** (`minSdk 26` · `targetSdk 35` · `arm64-v8a` & `armeabi-v7a`)
+- **Direct Download (1-Click):** **[PAPIC-Vault-v1.5.0.apk](https://github.com/padilaqila/papic-vault-android/releases/latest/download/PAPIC-Vault-v1.5.0.apk)** (`minSdk 26` · `targetSdk 35` · `arm64-v8a` & `armeabi-v7a`)
+- **All Releases:** [GitHub Releases](https://github.com/padilaqila/papic-vault-android/releases)
 
 ---
 
