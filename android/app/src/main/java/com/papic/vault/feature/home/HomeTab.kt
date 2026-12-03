@@ -97,6 +97,7 @@ import com.papic.vault.core.designsystem.PapicType
 import com.papic.vault.core.designsystem.tr
 import com.papic.vault.core.model.CredentialCategory
 import com.papic.vault.core.model.CredentialTemplates
+import com.papic.vault.core.model.VaultInputValidator
 import com.papic.vault.core.session.VaultSessionManager
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -605,6 +606,10 @@ fun HomeTab(
         val prof = editingProfile
         var name by remember(prof) { mutableStateOf(prof?.name ?: "") }
         var relation by remember(prof) { mutableStateOf(prof?.relationshipLabel ?: "Keluarga") }
+        val cleanProfileName = VaultInputValidator.sanitizeSingleLine(name, 40).trim()
+        val isDuplicateProfile = cleanProfileName.isNotEmpty() && profiles.any {
+            it.id != prof?.id && VaultInputValidator.normalizeForComparison(it.name) == VaultInputValidator.normalizeForComparison(cleanProfileName)
+        }
 
         ModalBottomSheet(
             onDismissRequest = {
@@ -628,29 +633,32 @@ fun HomeTab(
                 )
                 PapicTextField(
                     value = name,
-                    onValueChange = { if (it.length <= 40) name = it },
+                    onValueChange = { name = VaultInputValidator.sanitizeSingleLine(it, 40) },
                     label = "Nama",
-                    placeholder = "Ayah, Ibu, Pasangan, Adik..."
+                    placeholder = "Ayah, Ibu, Pasangan, Adik...",
+                    isError = isDuplicateProfile,
+                    helperText = if (isDuplicateProfile) tr("Nama profil sudah digunakan.", "A profile with this name already exists.") else null
                 )
                 PapicTextField(
                     value = relation,
-                    onValueChange = { if (it.length <= 24) relation = it },
+                    onValueChange = { relation = VaultInputValidator.sanitizeSingleLine(it, 24) },
                     label = "Hubungan",
                     placeholder = "Orang Tua / Pasangan / Anak"
                 )
                 Spacer(Modifier.height(4.dp))
                 PapicPrimaryButton(
                     text = "Simpan",
-                    enabled = name.trim().isNotEmpty(),
+                    enabled = cleanProfileName.isNotEmpty() && !isDuplicateProfile,
                     onClick = {
                         scope.launch {
                             val now = System.currentTimeMillis()
+                            val cleanRel = VaultInputValidator.sanitizeSingleLine(relation, 24).trim().ifEmpty { "Keluarga" }
                             if (prof == null) {
                                 dao.upsertProfile(
                                     FamilyProfileEntity(
                                         id = UUID.randomUUID().toString(),
-                                        name = name.trim(),
-                                        relationshipLabel = relation.trim().ifEmpty { "Keluarga" },
+                                        name = cleanProfileName,
+                                        relationshipLabel = cleanRel,
                                         isPrimary = false,
                                         requireReauth = false,
                                         sortOrder = profiles.size,
@@ -658,18 +666,18 @@ fun HomeTab(
                                         updatedAt = now
                                     )
                                 )
-                                sessionManager.markDataModified("CREATE", "Tambah Profil: ${name.trim()}")
+                                sessionManager.markDataModified("CREATE", "Tambah Profil: $cleanProfileName")
                             } else {
                                 val existing = dao.getProfileById(prof.id)
                                 if (existing != null) {
                                     dao.upsertProfile(
                                         existing.copy(
-                                            name = name.trim(),
-                                            relationshipLabel = relation.trim().ifEmpty { "Keluarga" },
+                                            name = cleanProfileName,
+                                            relationshipLabel = cleanRel,
                                             updatedAt = now
                                         )
                                     )
-                                    sessionManager.markDataModified("UPDATE", "Edit Profil: ${name.trim()}")
+                                    sessionManager.markDataModified("UPDATE", "Edit Profil: $cleanProfileName")
                                 }
                             }
                             showCreateProfileSheet = false

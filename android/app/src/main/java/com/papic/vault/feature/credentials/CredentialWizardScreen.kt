@@ -61,6 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -109,6 +110,7 @@ import com.papic.vault.core.model.CredentialCategory
 import com.papic.vault.core.model.CredentialTemplates
 import com.papic.vault.core.model.FieldType
 import com.papic.vault.core.model.SensitivityTier
+import com.papic.vault.core.model.VaultInputValidator
 import com.papic.vault.core.session.VaultSessionManager
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -194,6 +196,10 @@ internal fun CredentialWizardScreen(
     var editingSingleFieldId by remember { mutableStateOf<String?>(null) }
     var showAddCustomFieldSheet by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<String?>(null) }
+    var duplicateConfirmed by remember { mutableStateOf(false) }
+
+    val profileCredentials by dao.observeCredentialsForProfile(profileId).collectAsState(initial = emptyList())
 
     LaunchedEffect(existing?.id, category) {
         if (!loaded) {
@@ -345,97 +351,141 @@ internal fun CredentialWizardScreen(
         label = "wizardProgress"
     )
 
-    val validationErrorGlobal = remember(fields.toList()) {
-        val cardDigits = fields.firstOrNull { it.key == "card_number" }?.value?.filter { it.isDigit() }.orEmpty()
-        val nikDigits = fields.firstOrNull { it.key == "nik" }?.value?.filter { it.isDigit() }.orEmpty()
-        val kkDigits = fields.firstOrNull { it.key == "kk_number" }?.value?.filter { it.isDigit() }.orEmpty()
+    val nonBlankFieldsSnapshot = fields.filter { it.value.trim().isNotEmpty() }
+
+    val candidateSubtitle = remember(category, nonBlankFieldsSnapshot) {
+        when (category) {
+            CredentialCategory.CARD -> {
+                val num = nonBlankFieldsSnapshot.firstOrNull { it.key == "card_number" }?.value.orEmpty()
+                if (num.isNotBlank()) CredentialTemplates.formatCardNumber(num, masked = true)
+                else nonBlankFieldsSnapshot.firstOrNull { it.key == "bank_name" }?.value.orEmpty()
+            }
+            CredentialCategory.SOCIAL_MEDIA -> {
+                val handle = nonBlankFieldsSnapshot.firstOrNull { it.key == "username" }?.value.orEmpty()
+                val mail = nonBlankFieldsSnapshot.firstOrNull { it.key == "email" }?.value.orEmpty()
+                val phone = nonBlankFieldsSnapshot.firstOrNull { it.key == "phone" }?.value.orEmpty()
+                listOf(handle, mail, phone).firstOrNull { it.isNotBlank() }.orEmpty()
+            }
+            CredentialCategory.EMAIL -> nonBlankFieldsSnapshot.firstOrNull { it.key == "email" }?.value.orEmpty()
+            CredentialCategory.BANK -> {
+                val acc = nonBlankFieldsSnapshot.firstOrNull { it.key == "account_number" }
+                val uid = nonBlankFieldsSnapshot.firstOrNull { it.key == "ibanking_id" }?.value.orEmpty()
+                when {
+                    acc != null -> CredentialTemplates.maskValue(acc.value, acc.tier, acc.key)
+                    uid.isNotBlank() -> uid
+                    else -> ""
+                }
+            }
+            else -> nonBlankFieldsSnapshot.firstOrNull { it.tier == SensitivityTier.STANDARD }?.value
+                ?: nonBlankFieldsSnapshot.firstOrNull { it.tier == SensitivityTier.MASKED }?.let {
+                    CredentialTemplates.maskValue(it.value, it.tier, it.key)
+                }.orEmpty()
+        }
+    }
+
+    val duplicateMatch = remember(profileCredentials, effectiveTitle, candidateSubtitle, category, existing?.id) {
+        if (effectiveTitle.isBlank() && candidateSubtitle.isBlank()) null
+        else profileCredentials.firstOrNull { other ->
+            other.id != existing?.id && VaultInputValidator.isDuplicateCredential(
+                candidateTitle = effectiveTitle,
+                candidateCategory = category.name,
+                candidateSubtitle = candidateSubtitle,
+                existingTitle = other.title,
+                existingCategory = other.categoryType,
+                existingSubtitle = other.subtitlePreview
+            )
+        }
+    }
+
+    // Reset explicit duplicate confirmation whenever user edits title or fields
+    LaunchedEffect(effectiveTitle, candidateSubtitle) {
+        duplicateConfirmed = false
+        saveError = null
+    }
+
+    val validationErrorGlobal = remember(fields.toList(), effectiveTitle) {
+        val fieldErr = fields.firstNotNullOfOrNull { f ->
+            VaultInputValidator.validateField(f.key, f.fieldType, f.value, isRequired = f.isRequired)
+        }
         when {
-            cardDigits.isNotEmpty() && cardDigits.length != 16 -> "Nomor kartu wajib 16 digit (${cardDigits.length}/16)."
-            nikDigits.isNotEmpty() && nikDigits.length != 16 -> "NIK wajib 16 digit (${nikDigits.length}/16)."
-            kkDigits.isNotEmpty() && kkDigits.length != 16 -> "Nomor KK wajib 16 digit (${kkDigits.length}/16)."
+            fieldErr != null -> fieldErr
+            effectiveTitle.isBlank() -> "Judul atau data utama belum diisi."
+            fields.none { it.value.trim().isNotEmpty() } -> "Minimal isi 1 kolom data sebelum menyimpan."
             else -> null
         }
     }
 
     fun saveCredential() {
-        if (saving) return
-        val finalTitle = effectiveTitle.ifBlank { category.label }
+        if (saving || validationErrorGlobal != null) return
+        if (duplicateMatch != null && !duplicateConfirmed) {
+            duplicateConfirmed = true
+            return
+        }
+        val finalTitle = VaultInputValidator.sanitizeSingleLine(effectiveTitle, VaultInputValidator.MAX_TITLE_LENGTH).trim()
+        if (finalTitle.isEmpty()) {
+            saveError = "Judul tidak boleh kosong."
+            return
+        }
         saving = true
+        saveError = null
         scope.launch {
-            val now = System.currentTimeMillis()
-            val credId = existing?.id ?: UUID.randomUUID().toString()
-            val nonBlankFields = fields.filter { it.value.isNotBlank() }
+            runCatching {
+                val now = System.currentTimeMillis()
+                val credId = existing?.id ?: UUID.randomUUID().toString()
+                val nonBlankFields = fields.mapNotNull { f ->
+                    val cleaned = VaultInputValidator.sanitizeFieldValue(f.key, f.fieldType, f.tier, f.value).trim()
+                    if (cleaned.isEmpty()) null else f.copy(value = cleaned)
+                }
+                require(nonBlankFields.isNotEmpty()) { "Minimal 1 kolom data wajib diisi." }
 
-            val subtitle = when (category) {
-                CredentialCategory.CARD -> {
-                    val num = nonBlankFields.firstOrNull { it.key == "card_number" }?.value.orEmpty()
-                    if (num.isNotBlank()) CredentialTemplates.formatCardNumber(num, masked = true)
-                    else nonBlankFields.firstOrNull { it.key == "bank_name" }?.value ?: category.label
-                }
-                CredentialCategory.SOCIAL_MEDIA -> {
-                    val handle = nonBlankFields.firstOrNull { it.key == "username" }?.value.orEmpty()
-                    val mail = nonBlankFields.firstOrNull { it.key == "email" }?.value.orEmpty()
-                    val phone = nonBlankFields.firstOrNull { it.key == "phone" }?.value.orEmpty()
-                    listOf(handle, mail, phone).firstOrNull { it.isNotBlank() } ?: category.label
-                }
-                CredentialCategory.EMAIL -> {
-                    nonBlankFields.firstOrNull { it.key == "email" }?.value ?: category.label
-                }
-                CredentialCategory.BANK -> {
-                    val acc = nonBlankFields.firstOrNull { it.key == "account_number" }
-                    val uid = nonBlankFields.firstOrNull { it.key == "ibanking_id" }?.value.orEmpty()
-                    when {
-                        acc != null -> CredentialTemplates.maskValue(acc.value, acc.tier, acc.key)
-                        uid.isNotBlank() -> uid
-                        else -> category.label
-                    }
-                }
-                else -> nonBlankFields.firstOrNull { it.tier == SensitivityTier.STANDARD }?.value
-                    ?: nonBlankFields.firstOrNull { it.tier == SensitivityTier.MASKED }?.let {
-                        CredentialTemplates.maskValue(it.value, it.tier, it.key)
-                    } ?: category.label
-            }
+                val subtitle = candidateSubtitle.ifBlank { category.label }
+                val cleanCustomCat = VaultInputValidator.sanitizeSingleLine(customCatName, 40).trim()
 
-            val entity = CredentialEntity(
-                id = credId,
-                profileId = profileId,
-                categoryType = category.name,
-                customCategoryName = customCatName.trim(),
-                title = finalTitle,
-                subtitlePreview = subtitle.take(60),
-                tagsCsv = existing?.tagsCsv ?: "",
-                isFavorite = isFavorite,
-                isPinned = existing?.isPinned ?: false,
-                createdAt = existing?.createdAt ?: now,
-                updatedAt = now
-            )
-
-            val fieldEntities = nonBlankFields.mapIndexed { order, f ->
-                val isSensitive = f.tier != SensitivityTier.STANDARD
-                val encBytes = if (isSensitive) {
-                    VaultCryptoEngine.encryptStringField(f.value, dek, "FIELD|$profileId|$credId|${f.key}")
-                } else null
-                CredentialFieldEntity(
-                    id = f.id,
-                    credentialId = credId,
-                    fieldKey = f.key,
-                    fieldLabel = f.label,
-                    fieldType = f.fieldType.name,
-                    sensitivityTier = f.tier.name,
-                    plainValue = if (isSensitive) null else f.value,
-                    encValue = encBytes,
-                    maskedHint = CredentialTemplates.maskValue(f.value, f.tier, f.key),
-                    sortOrder = order
+                val entity = CredentialEntity(
+                    id = credId,
+                    profileId = profileId,
+                    categoryType = category.name,
+                    customCategoryName = cleanCustomCat,
+                    title = finalTitle,
+                    subtitlePreview = VaultInputValidator.sanitizeSingleLine(subtitle, 60).trim(),
+                    tagsCsv = existing?.tagsCsv ?: "",
+                    isFavorite = isFavorite,
+                    isPinned = existing?.isPinned ?: false,
+                    createdAt = existing?.createdAt ?: now,
+                    updatedAt = now
                 )
-            }
 
-            dao.saveCredentialWithFields(entity, fieldEntities)
-            sessionManager.markDataModified(
-                if (existing == null) "CREATE" else "UPDATE",
-                "${if (existing == null) "Tambah" else "Edit"} ${category.shortLabel}: $finalTitle"
-            )
-            saving = false
-            onClose()
+                val fieldEntities = nonBlankFields.mapIndexed { order, f ->
+                    val isSensitive = f.tier != SensitivityTier.STANDARD
+                    val encBytes = if (isSensitive) {
+                        VaultCryptoEngine.encryptStringField(f.value, dek, "FIELD|$profileId|$credId|${f.key}")
+                    } else null
+                    CredentialFieldEntity(
+                        id = f.id,
+                        credentialId = credId,
+                        fieldKey = f.key,
+                        fieldLabel = VaultInputValidator.sanitizeSingleLine(f.label, VaultInputValidator.MAX_CUSTOM_LABEL_LENGTH).trim(),
+                        fieldType = f.fieldType.name,
+                        sensitivityTier = f.tier.name,
+                        plainValue = if (isSensitive) null else f.value,
+                        encValue = encBytes,
+                        maskedHint = CredentialTemplates.maskValue(f.value, f.tier, f.key),
+                        sortOrder = order
+                    )
+                }
+
+                dao.saveCredentialWithFields(entity, fieldEntities)
+                sessionManager.markDataModified(
+                    if (existing == null) "CREATE" else "UPDATE",
+                    "${if (existing == null) "Tambah" else "Edit"} ${category.shortLabel}: $finalTitle"
+                )
+            }.onSuccess {
+                saving = false
+                onClose()
+            }.onFailure { err ->
+                saving = false
+                saveError = err.message ?: "Gagal menyimpan data terenkripsi."
+            }
         }
     }
 
@@ -556,7 +606,10 @@ internal fun CredentialWizardScreen(
                         isEditingFromReview = false,
                         isLastBeforeReview = safeStepIndex == primaryPages.lastIndex - 1,
                         cardPreviewData = null,
-                        onValueChange = { if (it.length <= 100) { customTitle = it; userEditedTitle = true } },
+                        onValueChange = {
+                            customTitle = VaultInputValidator.sanitizeSingleLine(it, VaultInputValidator.MAX_TITLE_LENGTH)
+                            userEditedTitle = true
+                        },
                         onNext = { goNext() },
                         onSkip = null,
                         onJumpToReview = if (effectiveTitle.isNotBlank()) {
@@ -588,7 +641,7 @@ internal fun CredentialWizardScreen(
                         isEditingFromReview = false,
                         isLastBeforeReview = safeStepIndex == primaryPages.lastIndex - 1,
                         cardPreviewData = null,
-                        onValueChange = { if (it.length <= 40) customCatName = it },
+                        onValueChange = { customCatName = VaultInputValidator.sanitizeSingleLine(it, 40) },
                         onNext = { goNext() },
                         onSkip = { goNext() },
                         onJumpToReview = null
@@ -655,13 +708,13 @@ internal fun CredentialWizardScreen(
                         title = customTitle,
                         derivedTitle = derivedTitle,
                         onTitleChange = {
-                            if (it.length <= 100) {
-                                customTitle = it
-                                userEditedTitle = true
-                            }
+                            customTitle = VaultInputValidator.sanitizeSingleLine(it, VaultInputValidator.MAX_TITLE_LENGTH)
+                            userEditedTitle = true
                         },
                         fields = fields,
-                        validationError = validationErrorGlobal,
+                        validationError = validationErrorGlobal ?: saveError,
+                        duplicateWarningTitle = duplicateMatch?.title,
+                        duplicateConfirmed = duplicateConfirmed,
                         saving = saving,
                         onEditField = { fieldId ->
                             navigatingForward = true
@@ -678,6 +731,10 @@ internal fun CredentialWizardScreen(
     if (showAddCustomFieldSheet) {
         var newLabel by remember { mutableStateOf("") }
         var newType by remember { mutableStateOf(FieldType.TEXT) }
+        val cleanNewLabel = VaultInputValidator.sanitizeSingleLine(newLabel, VaultInputValidator.MAX_CUSTOM_LABEL_LENGTH).trim()
+        val isDuplicateLabel = cleanNewLabel.isNotEmpty() && fields.any {
+            VaultInputValidator.normalizeForComparison(it.label) == VaultInputValidator.normalizeForComparison(cleanNewLabel)
+        }
         ModalBottomSheet(
             onDismissRequest = { showAddCustomFieldSheet = false },
             containerColor = PapicColors.SurfaceModal,
@@ -693,9 +750,11 @@ internal fun CredentialWizardScreen(
                 Text(tr("Tambah Field Kustom", "Add Custom Field"), style = PapicType.HeadingMedium)
                 PapicTextField(
                     value = newLabel,
-                    onValueChange = { if (it.length <= 40) newLabel = it },
+                    onValueChange = { newLabel = VaultInputValidator.sanitizeSingleLine(it, VaultInputValidator.MAX_CUSTOM_LABEL_LENGTH) },
                     label = tr("Nama Field", "Field Name"),
-                    placeholder = "Contoh: Kode Brankas, Nomor Polis..."
+                    placeholder = "Contoh: Kode Brankas, Nomor Polis...",
+                    isError = isDuplicateLabel,
+                    helperText = if (isDuplicateLabel) tr("Nama field sudah digunakan di data ini.", "A field with this name already exists.") else null
                 )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -718,7 +777,7 @@ internal fun CredentialWizardScreen(
                 Spacer(Modifier.height(4.dp))
                 PapicPrimaryButton(
                     text = tr("Tambahkan & Isi", "Add & Fill"),
-                    enabled = newLabel.trim().isNotEmpty(),
+                    enabled = cleanNewLabel.isNotEmpty() && !isDuplicateLabel,
                     onClick = {
                         val tier = if (newType == FieldType.SECRET || newType == FieldType.CRITICAL_SECRET) SensitivityTier.MASKED else SensitivityTier.STANDARD
                         val newId = UUID.randomUUID().toString()
@@ -726,12 +785,12 @@ internal fun CredentialWizardScreen(
                             EditableFieldState(
                                 id = newId,
                                 key = "custom_${System.currentTimeMillis()}",
-                                label = newLabel.trim(),
+                                label = cleanNewLabel,
                                 value = "",
                                 fieldType = newType,
                                 tier = tier,
                                 isAdvanced = false,
-                                prompt = newLabel.trim()
+                                prompt = cleanNewLabel
                             )
                         )
                         showAddCustomFieldSheet = false
@@ -812,8 +871,14 @@ private fun SingleStepInputPage(
     val digitCount = normalizedValue.length
     val is16DigitError = is16DigitGrouped && digitCount in 1..15
 
+    // Validate live (only show format errors once user has typed something; required error blocks advancing)
+    val liveFormatError = remember(fieldKey, fieldType, normalizedValue, isRequired) {
+        if (normalizedValue.isBlank()) null
+        else VaultInputValidator.validateField(fieldKey, fieldType, normalizedValue, isRequired = isRequired)
+    }
+
     val canAdvance = when {
-        is16DigitError -> false
+        liveFormatError != null -> false
         isRequired -> normalizedValue.trim().isNotEmpty()
         else -> true
     }
@@ -839,18 +904,7 @@ private fun SingleStepInputPage(
     }
 
     val effectiveOnValueChange: (String) -> Unit = { raw ->
-        when (fieldKey) {
-            "card_number", "nik", "kk_number" -> onValueChange(raw.filter { it.isDigit() }.take(16))
-            "card_cvv" -> onValueChange(raw.filter { it.isDigit() }.take(4))
-            "atm_pin", "tx_pin" -> onValueChange(raw.filter { it.isDigit() }.take(8))
-            "account_number" -> onValueChange(raw.filter { it.isDigit() || it == '-' || it == ' ' }.take(24))
-            "card_expiry" -> {
-                val digits = raw.filter { it.isDigit() }.take(4)
-                val formatted = if (digits.length > 2) "${digits.substring(0, 2)}/${digits.substring(2)}" else digits
-                onValueChange(formatted)
-            }
-            else -> onValueChange(raw)
-        }
+        onValueChange(VaultInputValidator.sanitizeFieldValue(fieldKey, fieldType, tier, raw))
     }
 
     Column(
@@ -932,7 +986,7 @@ private fun SingleStepInputPage(
             val isSecret = tier != SensitivityTier.STANDARD
             val useMono = isSecret || fieldType == FieldType.NUMBER || is16DigitGrouped
             val inputBorderColor = when {
-                is16DigitError -> PapicColors.ErrorMain
+                is16DigitError || liveFormatError != null -> PapicColors.ErrorMain
                 normalizedValue.isNotEmpty() -> PapicColors.InteractiveFocus
                 else -> PapicColors.BorderStrong
             }
@@ -1000,7 +1054,7 @@ private fun SingleStepInputPage(
                 }
             }
 
-            // Live 16-digit helper / error feedback
+            // Live helper / format error feedback
             if (is16DigitGrouped) {
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -1016,6 +1070,12 @@ private fun SingleStepInputPage(
                             else -> PapicColors.TextTertiary
                         }
                     )
+                )
+            } else if (liveFormatError != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = liveFormatError,
+                    style = PapicType.LabelMedium.copy(color = PapicColors.ErrorOnContainer)
                 )
             }
 
@@ -1218,14 +1278,17 @@ private fun WizardReviewPage(
     onTitleChange: (String) -> Unit,
     fields: List<EditableFieldState>,
     validationError: String?,
+    duplicateWarningTitle: String?,
+    duplicateConfirmed: Boolean,
     saving: Boolean,
     onEditField: (String) -> Unit,
     onAddCustomField: () -> Unit,
     onSave: () -> Unit
 ) {
-    val filledFields = fields.filter { it.value.isNotBlank() }
-    val emptyFields = fields.filter { it.value.isBlank() }
-    val displayTitle = title.trim().ifBlank { derivedTitle.ifBlank { category.label } }
+    val filledFields = fields.filter { it.value.trim().isNotEmpty() }
+    val emptyFields = fields.filter { it.value.trim().isEmpty() }
+    val resolvedRealTitle = title.trim().ifBlank { derivedTitle.trim() }
+    val displayTitle = resolvedRealTitle.ifBlank { category.label }
     fun fVal(key: String) = fields.firstOrNull { it.key == key }?.value.orEmpty()
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -1363,6 +1426,33 @@ private fun WizardReviewPage(
             Spacer(Modifier.height(8.dp))
         }
 
+        if (duplicateWarningTitle != null && validationError == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .clip(PapicRadius.Md)
+                    .background(PapicColors.WarningContainer)
+                    .border(1.dp, PapicColors.WarningMain.copy(alpha = 0.45f), PapicRadius.Md)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = if (duplicateConfirmed) {
+                        tr(
+                            "Peringatan duplikat: \"$duplicateWarningTitle\" sudah tersimpan. Ketuk tombol di bawah sekali lagi untuk tetap menyimpan.",
+                            "Duplicate warning: \"$duplicateWarningTitle\" already exists. Tap below again to save anyway."
+                        )
+                    } else {
+                        tr(
+                            "Data serupa sudah ada (\"$duplicateWarningTitle\"). Ubah alias di atas jika ini akun berbeda, atau konfirmasi untuk tetap menyimpan.",
+                            "Similar item already exists (\"$duplicateWarningTitle\"). Change the alias above if different, or confirm to save anyway."
+                        )
+                    },
+                    style = PapicType.LabelMedium.copy(color = PapicColors.WarningOnContainer)
+                )
+            }
+        }
+
         if (validationError != null) {
             Text(
                 text = validationError,
@@ -1374,10 +1464,14 @@ private fun WizardReviewPage(
         Spacer(Modifier.height(10.dp))
 
         PapicPrimaryButton(
-            text = tr("Simpan Terenkripsi", "Save Encrypted"),
+            text = when {
+                duplicateWarningTitle != null && duplicateConfirmed -> tr("Tetap Simpan (Duplikat)", "Save Anyway (Duplicate)")
+                duplicateWarningTitle != null -> tr("Konfirmasi & Simpan", "Confirm & Save")
+                else -> tr("Simpan Terenkripsi", "Save Encrypted")
+            },
             icon = Icons.Rounded.Lock,
             loading = saving,
-            enabled = displayTitle.isNotBlank() && validationError == null,
+            enabled = resolvedRealTitle.isNotBlank() && filledFields.isNotEmpty() && validationError == null,
             onClick = onSave,
             modifier = Modifier.padding(bottom = 6.dp)
         )

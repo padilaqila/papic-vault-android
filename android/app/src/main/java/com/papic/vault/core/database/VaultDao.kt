@@ -70,6 +70,9 @@ interface VaultDao {
     @Query("SELECT * FROM credentials WHERE id = :credentialId LIMIT 1")
     suspend fun getCredentialById(credentialId: String): CredentialEntity?
 
+    @Query("SELECT * FROM credentials WHERE profile_id = :profileId")
+    suspend fun getCredentialsForProfile(profileId: String): List<CredentialEntity>
+
     @Query("SELECT * FROM credentials")
     suspend fun getAllCredentials(): List<CredentialEntity>
 

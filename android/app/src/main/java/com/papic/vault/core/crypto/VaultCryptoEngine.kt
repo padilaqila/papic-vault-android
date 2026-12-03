@@ -116,7 +116,7 @@ object VaultCryptoEngine {
      * AES-256-GCM decryption for payloads formatted as [12-byte IV || ciphertext+16-byte tag].
      */
     fun decryptAesGcm(ivAndCiphertext: ByteArray, keyBytes: ByteArray, aad: ByteArray? = null): ByteArray {
-        require(ivAndCiphertext.size > GCM_IV_BYTES + 16) { "Ciphertext truncated or invalid" }
+        require(ivAndCiphertext.size >= GCM_IV_BYTES + 16) { "Ciphertext truncated or invalid" }
         val iv = ivAndCiphertext.copyOfRange(0, GCM_IV_BYTES)
         val ciphertext = ivAndCiphertext.copyOfRange(GCM_IV_BYTES, ivAndCiphertext.size)
         val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)

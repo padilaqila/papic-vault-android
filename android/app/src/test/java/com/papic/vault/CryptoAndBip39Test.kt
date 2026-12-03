@@ -35,9 +35,13 @@ class CryptoAndBip39Test {
         assertEquals(12, valid.size)
         assertTrue(engine.validate(valid) is Bip39MnemonicEngine.ValidationResult.Valid)
 
-        // Corrupt last word with another valid dictionary word -> checksum must fail
-        val tampered = valid.toMutableList()
-        tampered[11] = if (tampered[11] == "abandon") "ability" else "abandon"
+        // Corrupt last word deterministically with a guaranteed-invalid checksum word
+        val deterministicValid = listOf(
+            "abandon", "abandon", "abandon", "abandon", "abandon", "abandon",
+            "abandon", "abandon", "abandon", "abandon", "abandon", "about"
+        )
+        assertTrue(engine.validate(deterministicValid) is Bip39MnemonicEngine.ValidationResult.Valid)
+        val tampered = deterministicValid.toMutableList().apply { this[11] = "abandon" }
         assertTrue(engine.validate(tampered) is Bip39MnemonicEngine.ValidationResult.InvalidChecksum)
 
         // Unknown word
