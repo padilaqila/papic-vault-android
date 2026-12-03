@@ -5,7 +5,7 @@
 **Offline Personal & Family Digital Vault for Android**  
 *Brankas Digital Pribadi & Keluarga — 100% Offline, Tanpa Izin Internet*
 
-[![Download APK](https://img.shields.io/badge/Download-PAPIC--Vault%20v1.5.0-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/padilaqila/papic-vault-android/releases/latest/download/PAPIC-Vault-v1.5.0.apk)
+[![Download APK](https://img.shields.io/badge/Download-PAPIC--Vault%20v1.6.0-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/padilaqila/papic-vault-android/releases/latest/download/PAPIC-Vault-v1.6.0.apk)
 [![Releases](https://img.shields.io/badge/Releases-GitHub-0F172A?style=for-the-badge&logo=github&logoColor=white)](https://github.com/padilaqila/papic-vault-android/releases)
 
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
@@ -32,7 +32,7 @@
 - **Bilingual & Offline Audit:** Supports English & Bahasa Indonesia, Dark & Light themes, and a local activity log.
 
 ### Install
-1. Download **[PAPIC-Vault-v1.5.0.apk](https://github.com/padilaqila/papic-vault-android/releases/latest/download/PAPIC-Vault-v1.5.0.apk)**.
+1. Download **[PAPIC-Vault-v1.6.0.apk](https://github.com/padilaqila/papic-vault-android/releases/latest/download/PAPIC-Vault-v1.6.0.apk)**.
 2. Open the APK and install it on Android 8.0+.
 3. Set your 6-digit PIN and back up your **12-word recovery phrase** offline.
 
@@ -52,7 +52,7 @@
 - **Dwi-Bahasa & Log Lokal:** Tersedia dalam Bahasa Indonesia & English, tema Gelap & Terang, serta log aktivitas offline.
 
 ### Cara Pasang
-1. Unduh **[PAPIC-Vault-v1.5.0.apk](https://github.com/padilaqila/papic-vault-android/releases/latest/download/PAPIC-Vault-v1.5.0.apk)**.
+1. Unduh **[PAPIC-Vault-v1.6.0.apk](https://github.com/padilaqila/papic-vault-android/releases/latest/download/PAPIC-Vault-v1.6.0.apk)**.
 2. Buka file APK dan pasang di Android 8.0 ke atas.
 3. Buat PIN 6-digit dan catat **12 kata pemulihan** di tempat aman.
 

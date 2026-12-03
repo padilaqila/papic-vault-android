@@ -1,4 +1,4 @@
-package com.papic.vault.feature.credentials
+﻿package com.papic.vault.feature.credentials
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -35,18 +35,17 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.Tune
@@ -117,6 +116,8 @@ import java.io.ByteArrayOutputStream
 import java.util.UUID
 
 private fun categoryIcon(cat: CredentialCategory): ImageVector = when (cat) {
+    CredentialCategory.EMAIL -> Icons.Rounded.Email
+    CredentialCategory.SOCIAL_MEDIA -> Icons.Rounded.AlternateEmail
     CredentialCategory.LOGIN -> Icons.Rounded.Key
     CredentialCategory.CARD -> Icons.Rounded.CreditCard
     CredentialCategory.BANK -> Icons.Rounded.AccountBalance
@@ -127,9 +128,11 @@ private fun categoryIcon(cat: CredentialCategory): ImageVector = when (cat) {
 }
 
 private fun categoryDescription(cat: CredentialCategory): String = when (cat) {
-    CredentialCategory.LOGIN -> "Gmail, Instagram, media sosial & aplikasi"
+    CredentialCategory.EMAIL -> "Gmail, Yahoo, Outlook, iCloud & email pemulihan"
+    CredentialCategory.SOCIAL_MEDIA -> "Instagram, TikTok, X, WhatsApp (username, email & HP)"
+    CredentialCategory.LOGIN -> "Akun website, belanja, streaming & aplikasi lainnya"
     CredentialCategory.CARD -> "Kartu Debit & Kredit dengan tampilan 3D interaktif"
-    CredentialCategory.BANK -> "Rekening bank populer & login M-Banking"
+    CredentialCategory.BANK -> "Rekening bank populer, e-wallet & login M-Banking"
     CredentialCategory.IDENTITY -> "KTP, NIK, Kartu Keluarga, Paspor & SIM"
     CredentialCategory.CRYPTO -> "Wallet, alamat publik, seed phrase & private key"
     CredentialCategory.PERSONAL_INFO -> "Telepon, alamat, kontak darurat & medis"
@@ -173,7 +176,7 @@ fun CredentialsTab(
             val found = credentials.firstOrNull { it.id == initialViewCredentialId }
             if (found != null) {
                 val cat = CredentialTemplates.resolveCategory(found.categoryType)
-                sessionManager.logActivity("VIEW_CREDENTIAL", "Membuka ${found.title}", "${cat.label} · $activeProfileName")
+                sessionManager.logActivity("VIEW_CREDENTIAL", "Membuka ${found.title}", "${cat.label} Â· $activeProfileName")
                 viewingCredential = found
                 onViewCredentialConsumed()
             }
@@ -210,7 +213,7 @@ fun CredentialsTab(
     if (creatingCategory != null || editingCredential != null) {
         val cat = editingCredential?.let { CredentialTemplates.resolveCategory(it.categoryType) }
             ?: creatingCategory!!
-        CredentialEditorScreen(
+        CredentialWizardScreen(
             category = cat,
             existing = editingCredential,
             profileId = activeProfileId,
@@ -251,7 +254,7 @@ fun CredentialsTab(
             item {
                 Column {
                     Text(tr("Kredensial", "Vault"), style = PapicType.HeadingLarge)
-                    Text(tr("$activeProfileName · ${credentials.size} data tersimpan", "$activeProfileName · ${credentials.size} saved items"), style = PapicType.LabelMedium)
+                    Text(tr("$activeProfileName Â· ${credentials.size} data tersimpan", "$activeProfileName Â· ${credentials.size} saved items"), style = PapicType.LabelMedium)
                 }
             }
 
@@ -316,7 +319,7 @@ fun CredentialsTab(
                     val cat = CredentialTemplates.resolveCategory(item.categoryType)
                     PapicCard(
                         onClick = {
-                            sessionManager.logActivity("VIEW_CREDENTIAL", "Membuka ${item.title}", "${cat.label} · $activeProfileName")
+                            sessionManager.logActivity("VIEW_CREDENTIAL", "Membuka ${item.title}", "${cat.label} Â· $activeProfileName")
                             viewingCredential = item
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -360,7 +363,7 @@ fun CredentialsTab(
         }
     }
 
-    // ─── Aesthetic ModalBottomSheet for + Tambah Data ────────────────────────
+    // â”€â”€â”€ Aesthetic ModalBottomSheet for + Tambah Data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if (showCategorySheet) {
         ModalBottomSheet(
             onDismissRequest = { showCategorySheet = false },
@@ -413,566 +416,6 @@ fun CredentialsTab(
     }
 }
 
-private data class EditableFieldState(
-    val id: String,
-    val key: String,
-    var label: String,
-    var value: String,
-    var fieldType: FieldType,
-    var tier: SensitivityTier,
-    val placeholder: String = "",
-    val isAdvanced: Boolean = false
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CredentialEditorScreen(
-    category: CredentialCategory,
-    existing: CredentialEntity?,
-    profileId: String,
-    sessionManager: VaultSessionManager,
-    onClose: () -> Unit
-) {
-    val dao = remember(sessionManager) { sessionManager.requireDao() }
-    val dek = remember(sessionManager) { sessionManager.requireDek() }
-    val scope = rememberCoroutineScope()
-
-    BackHandler { onClose() }
-
-    var title by remember { mutableStateOf(existing?.title ?: "") }
-    var customCatName by remember { mutableStateOf(existing?.customCategoryName ?: "") }
-    var isFavorite by remember { mutableStateOf(existing?.isFavorite ?: false) }
-    val fields = remember { mutableStateListOf<EditableFieldState>() }
-    var showAdvancedFields by remember { mutableStateOf(false) }
-    var loaded by remember { mutableStateOf(false) }
-    var showAddCustomFieldSheet by remember { mutableStateOf(false) }
-
-    LaunchedEffect(existing?.id, category) {
-        if (!loaded) {
-            val templatesByKey = CredentialTemplates.fieldsFor(category).associateBy { it.key }
-            if (existing != null) {
-                val dbFields = dao.getFieldsForCredential(existing.id)
-                val existingKeys = dbFields.map { it.fieldKey }.toSet()
-                dbFields.forEach { f ->
-                    val decrypted = if (f.encValue != null) {
-                        runCatching {
-                            VaultCryptoEngine.decryptStringField(f.encValue, dek, "FIELD|${existing.profileId}|${existing.id}|${f.fieldKey}")
-                        }.getOrDefault("")
-                    } else f.plainValue.orEmpty()
-                    val tpl = templatesByKey[f.fieldKey]
-                    fields.add(
-                        EditableFieldState(
-                            id = f.id,
-                            key = f.fieldKey,
-                            label = f.fieldLabel,
-                            value = decrypted,
-                            fieldType = runCatching { FieldType.valueOf(f.fieldType) }.getOrDefault(FieldType.TEXT),
-                            tier = runCatching { SensitivityTier.valueOf(f.sensitivityTier) }.getOrDefault(SensitivityTier.STANDARD),
-                            placeholder = tpl?.placeholder.orEmpty(),
-                            isAdvanced = tpl?.isAdvanced == true && decrypted.isBlank()
-                        )
-                    )
-                }
-                // Also include unfilled template fields as advanced so user can add them while editing
-                CredentialTemplates.fieldsFor(category).filter { it.key !in existingKeys }.forEach { tpl ->
-                    fields.add(
-                        EditableFieldState(
-                            id = UUID.randomUUID().toString(),
-                            key = tpl.key,
-                            label = tpl.label,
-                            value = "",
-                            fieldType = tpl.fieldType,
-                            tier = tpl.tier,
-                            placeholder = tpl.placeholder,
-                            isAdvanced = tpl.isAdvanced
-                        )
-                    )
-                }
-            } else {
-                CredentialTemplates.fieldsFor(category).forEach { tpl ->
-                    fields.add(
-                        EditableFieldState(
-                            id = UUID.randomUUID().toString(),
-                            key = tpl.key,
-                            label = tpl.label,
-                            value = "",
-                            fieldType = tpl.fieldType,
-                            tier = tpl.tier,
-                            placeholder = tpl.placeholder,
-                            isAdvanced = tpl.isAdvanced
-                        )
-                    )
-                }
-            }
-            loaded = true
-        }
-    }
-
-    val basicFields = fields.mapIndexedNotNull { idx, f -> if (!f.isAdvanced) idx to f else null }
-    val advancedFields = fields.mapIndexedNotNull { idx, f -> if (f.isAdvanced) idx to f else null }
-
-    fun fieldVal(key: String): String = fields.firstOrNull { it.key == key }?.value.orEmpty()
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .navigationBarsPadding()
-            .padding(horizontal = PapicSpacing.S5, vertical = 14.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PapicGlassIconButton(
-                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Kembali",
-                    onClick = onClose
-                )
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(if (existing == null) "Tambah ${category.shortLabel}" else "Edit ${category.shortLabel}", style = PapicType.HeadingSmall)
-                    Text(category.label, style = PapicType.LabelSmall)
-                }
-            }
-            IconButton(onClick = { isFavorite = !isFavorite }) {
-                Icon(
-                    if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-                    contentDescription = "Favorit",
-                    tint = if (isFavorite) PapicColors.WarningMain else PapicColors.TextSecondary
-                )
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-        ) {
-            // Live Interactive 3D Card preview while typing Card details!
-            if (category == CredentialCategory.CARD) {
-                VirtualCard3D(
-                    bankName = fieldVal("bank_name").ifBlank { title },
-                    cardNumber = fieldVal("card_number"),
-                    cardholder = fieldVal("cardholder"),
-                    expiry = fieldVal("card_expiry"),
-                    cvv = fieldVal("card_cvv"),
-                    network = fieldVal("card_network"),
-                    atmPin = fieldVal("atm_pin"),
-                    revealSecrets = true
-                )
-            }
-
-            PapicTextField(
-                value = title,
-                onValueChange = { if (it.length <= 100) title = it },
-                label = "Judul / Nama Item *",
-                placeholder = when (category) {
-                    CredentialCategory.LOGIN -> "Contoh: Gmail, Instagram, GitHub..."
-                    CredentialCategory.CARD -> "Contoh: BCA Debit Gold, Visa Mandiri..."
-                    CredentialCategory.BANK -> "Contoh: BCA Mobile, Livin Mandiri, BRImo..."
-                    CredentialCategory.IDENTITY -> "Contoh: KTP Ayah, Paspor Saya..."
-                    CredentialCategory.CRYPTO -> "Contoh: Phantom Solana, Bitcoin Ledger..."
-                    CredentialCategory.PERSONAL_INFO -> "Contoh: Alamat & Kontak Ibu..."
-                    CredentialCategory.CUSTOM -> "Contoh: Sertifikat Rumah, BPKB..."
-                }
-            )
-
-            if (category == CredentialCategory.CUSTOM) {
-                PapicTextField(
-                    value = customCatName,
-                    onValueChange = { if (it.length <= 40) customCatName = it },
-                    label = "Nama Kategori Kustom",
-                    placeholder = "Contoh: Properti, Kendaraan, Lisensi..."
-                )
-            }
-
-            // Essential Fields
-            basicFields.forEach { (idx, field) ->
-                EditableFieldInputBlock(
-                    field = field,
-                    onValueChange = { newVal -> fields[idx] = field.copy(value = newVal) }
-                )
-            }
-
-            // Collapsible Advanced Fields Toggle (keeps form super simple & clean!)
-            if (advancedFields.isNotEmpty()) {
-                PapicCard(
-                    onClick = { showAdvancedFields = !showAdvancedFields },
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = if (showAdvancedFields) "Sembunyikan Opsi Lanjutan" else "Tampilkan Opsi Lanjutan (${advancedFields.size})",
-                                style = PapicType.LabelLarge.copy(color = PapicColors.TextLink)
-                            )
-                            Text(
-                                text = when (category) {
-                                    CredentialCategory.LOGIN -> "Website, Kunci 2FA, Kode Pemulihan, Catatan"
-                                    CredentialCategory.CARD -> "Jaringan Kartu, PIN ATM, Catatan"
-                                    CredentialCategory.BANK -> "Pemilik Rekening, PIN Transaksi, Catatan"
-                                    else -> "Detail opsional & catatan tambahan"
-                                },
-                                style = PapicType.LabelSmall
-                            )
-                        }
-                        Icon(
-                            if (showAdvancedFields) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                            contentDescription = null,
-                            tint = PapicColors.TextLink
-                        )
-                    }
-                }
-
-                AnimatedVisibility(visible = showAdvancedFields) {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        advancedFields.forEach { (idx, field) ->
-                            EditableFieldInputBlock(
-                                field = field,
-                                onValueChange = { newVal -> fields[idx] = field.copy(value = newVal) }
-                            )
-                        }
-                    }
-                }
-            }
-
-            PapicSecondaryButton(
-                text = "+ Tambah Field Kustom",
-                onClick = { showAddCustomFieldSheet = true }
-            )
-
-            Spacer(Modifier.height(12.dp))
-        }
-
-        val validationError = remember(fields.toList()) {
-            val cardDigits = fields.firstOrNull { it.key == "card_number" }?.value?.filter { it.isDigit() }.orEmpty()
-            val nikDigits = fields.firstOrNull { it.key == "nik" }?.value?.filter { it.isDigit() }.orEmpty()
-            val kkDigits = fields.firstOrNull { it.key == "kk_number" }?.value?.filter { it.isDigit() }.orEmpty()
-            when {
-                cardDigits.isNotEmpty() && cardDigits.length != 16 -> "Nomor kartu wajib 16 digit (${cardDigits.length}/16)."
-                nikDigits.isNotEmpty() && nikDigits.length != 16 -> "NIK wajib 16 digit (${nikDigits.length}/16)."
-                kkDigits.isNotEmpty() && kkDigits.length != 16 -> "Nomor KK wajib 16 digit (${kkDigits.length}/16)."
-                else -> null
-            }
-        }
-
-        if (validationError != null) {
-            Text(
-                text = validationError,
-                style = PapicType.LabelMedium.copy(color = PapicColors.ErrorOnContainer),
-                modifier = Modifier.padding(top = 6.dp)
-            )
-        }
-
-        Spacer(Modifier.height(12.dp))
-        PapicPrimaryButton(
-            text = tr("Simpan Terenkripsi", "Save Encrypted"),
-            enabled = title.trim().isNotEmpty() && validationError == null,
-            onClick = {
-                scope.launch {
-                    val now = System.currentTimeMillis()
-                    val credId = existing?.id ?: UUID.randomUUID().toString()
-                    val nonBlankFields = fields.filter { it.value.isNotBlank() }
-
-                    val subtitle = when (category) {
-                        CredentialCategory.CARD -> {
-                            val num = nonBlankFields.firstOrNull { it.key == "card_number" }?.value.orEmpty()
-                            if (num.isNotBlank()) CredentialTemplates.formatCardNumber(num, masked = true)
-                            else nonBlankFields.firstOrNull { it.key == "bank_name" }?.value ?: category.label
-                        }
-                        else -> nonBlankFields.firstOrNull { it.tier == SensitivityTier.STANDARD }?.value
-                            ?: nonBlankFields.firstOrNull { it.tier == SensitivityTier.MASKED }?.let {
-                                CredentialTemplates.maskValue(it.value, it.tier, it.key)
-                            } ?: category.label
-                    }
-
-                    val entity = CredentialEntity(
-                        id = credId,
-                        profileId = profileId,
-                        categoryType = category.name,
-                        customCategoryName = customCatName.trim(),
-                        title = title.trim(),
-                        subtitlePreview = subtitle.take(60),
-                        tagsCsv = existing?.tagsCsv ?: "",
-                        isFavorite = isFavorite,
-                        isPinned = existing?.isPinned ?: false,
-                        createdAt = existing?.createdAt ?: now,
-                        updatedAt = now
-                    )
-
-                    val fieldEntities = nonBlankFields.mapIndexed { order, f ->
-                        val isSensitive = f.tier != SensitivityTier.STANDARD
-                        val encBytes = if (isSensitive) {
-                            VaultCryptoEngine.encryptStringField(f.value, dek, "FIELD|$profileId|$credId|${f.key}")
-                        } else null
-                        CredentialFieldEntity(
-                            id = f.id,
-                            credentialId = credId,
-                            fieldKey = f.key,
-                            fieldLabel = f.label,
-                            fieldType = f.fieldType.name,
-                            sensitivityTier = f.tier.name,
-                            plainValue = if (isSensitive) null else f.value,
-                            encValue = encBytes,
-                            maskedHint = CredentialTemplates.maskValue(f.value, f.tier, f.key),
-                            sortOrder = order
-                        )
-                    }
-
-                    dao.saveCredentialWithFields(entity, fieldEntities)
-                    sessionManager.markDataModified(
-                        if (existing == null) "CREATE" else "UPDATE",
-                        "${if (existing == null) "Tambah" else "Edit"} ${category.shortLabel}: ${title.trim()}"
-                    )
-                    onClose()
-                }
-            },
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
-    }
-
-    if (showAddCustomFieldSheet) {
-        var newLabel by remember { mutableStateOf("") }
-        var newType by remember { mutableStateOf(FieldType.TEXT) }
-        ModalBottomSheet(
-            onDismissRequest = { showAddCustomFieldSheet = false },
-            containerColor = PapicColors.SurfaceModal,
-            shape = PapicRadius.Xl
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 32.dp)
-            ) {
-                Text("Tambah Field Kustom", style = PapicType.HeadingMedium)
-                PapicTextField(
-                    value = newLabel,
-                    onValueChange = { if (it.length <= 40) newLabel = it },
-                    label = "Nama Field",
-                    placeholder = "Contoh: Kode Brankas, Nomor Polis..."
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.horizontalScroll(rememberScrollState())
-                ) {
-                    listOf(FieldType.TEXT, FieldType.SECRET, FieldType.NUMBER, FieldType.MULTILINE, FieldType.URL).forEach { ft ->
-                        val active = newType == ft
-                        Box(
-                            modifier = Modifier
-                                .clip(PapicRadius.Pill)
-                                .background(if (active) PapicColors.SurfaceInverse else PapicColors.SurfaceCard)
-                                .border(1.dp, if (active) PapicColors.SurfaceInverse else PapicColors.BorderSubtle, PapicRadius.Pill)
-                                .clickable { newType = ft }
-                                .padding(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Text(ft.label, style = PapicType.LabelMedium.copy(color = if (active) PapicColors.TextOnInverse else PapicColors.TextSecondary))
-                        }
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
-                PapicPrimaryButton(
-                    text = "Tambahkan Field",
-                    enabled = newLabel.trim().isNotEmpty(),
-                    onClick = {
-                        val tier = if (newType == FieldType.SECRET || newType == FieldType.CRITICAL_SECRET) SensitivityTier.MASKED else SensitivityTier.STANDARD
-                        fields.add(
-                            EditableFieldState(
-                                id = UUID.randomUUID().toString(),
-                                key = "custom_${System.currentTimeMillis()}",
-                                label = newLabel.trim(),
-                                value = "",
-                                fieldType = newType,
-                                tier = tier,
-                                isAdvanced = false
-                            )
-                        )
-                        showAddCustomFieldSheet = false
-                    }
-                )
-            }
-        }
-    }
-}
-
-private val FourDigitGroupVisualTransformation = VisualTransformation { text ->
-    val digits = text.text
-    val formatted = buildString {
-        digits.forEachIndexed { idx, c ->
-            if (idx > 0 && idx % 4 == 0) append(' ')
-            append(c)
-        }
-    }
-    val offsetMapping = object : OffsetMapping {
-        override fun originalToTransformed(offset: Int): Int {
-            val clamped = offset.coerceIn(0, digits.length)
-            val spaces = if (clamped == 0) 0 else (clamped - 1) / 4
-            return (clamped + spaces).coerceAtMost(formatted.length)
-        }
-
-        override fun transformedToOriginal(offset: Int): Int {
-            val clamped = offset.coerceIn(0, formatted.length)
-            var orig = 0
-            for (i in 0 until clamped) {
-                if (formatted[i] != ' ') orig++
-            }
-            return orig.coerceAtMost(digits.length)
-        }
-    }
-    TransformedText(AnnotatedString(formatted), offsetMapping)
-}
-
-@Composable
-private fun EditableFieldInputBlock(
-    field: EditableFieldState,
-    onValueChange: (String) -> Unit
-) {
-    val is16DigitGrouped = field.key in setOf("card_number", "nik", "kk_number")
-    var showSecret by remember(field.id) { mutableStateOf(is16DigitGrouped) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (field.key == "password" || field.key == "ibanking_pass") {
-            Row(
-                horizontalArrangement = Arrangement.End,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                TextButton(
-                    onClick = {
-                        onValueChange(VaultCryptoEngine.generatePassword(16))
-                        showSecret = true
-                    },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = null, tint = PapicColors.TextLink, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Acak Sandi 16 Karakter", color = PapicColors.TextLink, style = PapicType.LabelMedium)
-                }
-            }
-        }
-
-        val keyboardType = remember(field.key, field.fieldType, field.tier) {
-            when {
-                field.key in setOf(
-                    "card_number", "card_cvv", "atm_pin", "tx_pin",
-                    "nik", "kk_number", "account_number", "card_expiry"
-                ) || field.fieldType == FieldType.NUMBER -> KeyboardType.Number
-                field.key.contains("phone") -> KeyboardType.Phone
-                field.key == "email" -> KeyboardType.Email
-                field.fieldType == FieldType.URL || field.key == "website" -> KeyboardType.Uri
-                field.tier != SensitivityTier.STANDARD -> KeyboardType.Password
-                else -> KeyboardType.Text
-            }
-        }
-
-        val effectiveOnValueChange: (String) -> Unit = { raw ->
-            when (field.key) {
-                "card_number", "nik", "kk_number" -> onValueChange(raw.filter { it.isDigit() }.take(16))
-                "card_cvv" -> onValueChange(raw.filter { it.isDigit() }.take(4))
-                "atm_pin", "tx_pin" -> onValueChange(raw.filter { it.isDigit() }.take(8))
-                "account_number" -> onValueChange(raw.filter { it.isDigit() || it == '-' || it == ' ' }.take(24))
-                "card_expiry" -> {
-                    val digits = raw.filter { it.isDigit() }.take(4)
-                    val formatted = if (digits.length > 2) "${digits.substring(0, 2)}/${digits.substring(2)}" else digits
-                    onValueChange(formatted)
-                }
-                else -> onValueChange(raw)
-            }
-        }
-
-        val normalizedValue = if (is16DigitGrouped) field.value.filter { it.isDigit() }.take(16) else field.value
-        val digitCount = normalizedValue.length
-        val is16DigitError = is16DigitGrouped && digitCount in 1..15
-        val helperText = if (is16DigitGrouped) {
-            when {
-                digitCount == 0 -> "16 digit (otomatis spasi setiap 4 angka)"
-                digitCount == 16 -> "16/16 digit valid ✓"
-                else -> "Wajib 16 digit ($digitCount/16)"
-            }
-        } else null
-
-        PapicTextField(
-            value = normalizedValue,
-            onValueChange = effectiveOnValueChange,
-            label = field.label,
-            placeholder = field.placeholder,
-            isSecret = field.tier != SensitivityTier.STANDARD,
-            secretVisible = showSecret,
-            onToggleSecret = { showSecret = !showSecret },
-            singleLine = field.fieldType != FieldType.MULTILINE && field.key != "seed_phrase",
-            maxLines = if (field.fieldType == FieldType.MULTILINE || field.key == "seed_phrase") 4 else 1,
-            isError = is16DigitError,
-            helperText = helperText,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            visualTransformation = if (is16DigitGrouped) FourDigitGroupVisualTransformation else null,
-            useMonospace = field.tier != SensitivityTier.STANDARD || field.fieldType == FieldType.NUMBER
-        )
-
-        // Quick-suffix chips for Email fields (@gmail.com, @yahoo.com, @outlook.com, @icloud.com)
-        if (field.key == "email") {
-            QuickSuffixRow(
-                suffixes = listOf("@gmail.com", "@yahoo.com", "@outlook.com", "@icloud.com"),
-                currentValue = field.value,
-                onAppend = { suffix ->
-                    val base = field.value.substringBefore("@").trim()
-                    onValueChange(if (base.isNotEmpty()) "$base$suffix" else suffix)
-                }
-            )
-        }
-
-        // Quick-suffix chips for Website / URL fields (.com, .id, .co.id, .org)
-        if (field.fieldType == FieldType.URL || field.key == "website") {
-            QuickSuffixRow(
-                suffixes = listOf(".com", ".id", ".co.id", ".org", "https://"),
-                currentValue = field.value,
-                onAppend = { suffix ->
-                    if (suffix == "https://") {
-                        if (!field.value.startsWith("http")) onValueChange("https://${field.value.trim()}")
-                    } else if (!field.value.endsWith(suffix)) {
-                        onValueChange("${field.value.trim()}$suffix")
-                    }
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun QuickSuffixRow(
-    suffixes: List<String>,
-    currentValue: String,
-    onAppend: (String) -> Unit
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-    ) {
-        suffixes.forEach { suffix ->
-            Box(
-                modifier = Modifier
-                    .clip(PapicRadius.Pill)
-                    .background(PapicColors.SurfaceCardStrong)
-                    .border(1.dp, PapicColors.BorderSubtle, PapicRadius.Pill)
-                    .clickable { onAppend(suffix) }
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Text(suffix, style = PapicType.LabelMedium.copy(color = PapicColors.TextLink))
-            }
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1167,12 +610,12 @@ private fun CredentialDetailScreen(
                             onToggleReveal = { revealCardSecrets = !revealCardSecrets },
                             onCopyCardNumber = {
                                 if (cardNumRaw.isNotEmpty()) {
-                                    sessionManager.copySensitiveToClipboard("${credential.title} · Nomor Kartu", cardNumRaw)
+                                    sessionManager.copySensitiveToClipboard("${credential.title} Â· Nomor Kartu", cardNumRaw)
                                 }
                             },
                             onCopyCvv = {
                                 if (cvvRaw.isNotEmpty()) {
-                                    sessionManager.copySensitiveToClipboard("${credential.title} · CVC", cvvRaw)
+                                    sessionManager.copySensitiveToClipboard("${credential.title} Â· CVC", cvvRaw)
                                 }
                             }
                         )
@@ -1215,7 +658,7 @@ private fun CredentialDetailScreen(
                         }
                         IconButton(
                             onClick = {
-                                sessionManager.copySensitiveToClipboard("${credential.title} · ${field.fieldLabel}", field.value)
+                                sessionManager.copySensitiveToClipboard("${credential.title} Â· ${field.fieldLabel}", field.value)
                             }
                         ) {
                             Icon(Icons.Rounded.ContentCopy, contentDescription = "Salin", tint = PapicColors.InteractiveFocus)
@@ -1264,7 +707,7 @@ private fun CredentialDetailScreen(
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(att.displayName, style = PapicType.LabelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${att.byteSize / 1024} KB · Terenkripsi Lokal", style = PapicType.LabelSmall)
+                            Text("${att.byteSize / 1024} KB Â· Terenkripsi Lokal", style = PapicType.LabelSmall)
                         }
                         IconButton(
                             onClick = {

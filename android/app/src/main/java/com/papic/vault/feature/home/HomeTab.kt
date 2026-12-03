@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.CreditCard
@@ -37,6 +38,7 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Key
@@ -109,6 +111,8 @@ private data class HomeFilterOption(
 private val HOME_FILTERS = listOf(
     HomeFilterOption("ALL", "Semua", "All", Icons.Outlined.GridView),
     HomeFilterOption("FAV", "Favorit", "Favorites", Icons.Outlined.StarOutline),
+    HomeFilterOption("EMAIL", "Email", "Email", Icons.Outlined.Email),
+    HomeFilterOption("SOCIAL_MEDIA", "Sosmed", "Social", Icons.Outlined.AlternateEmail),
     HomeFilterOption("LOGIN", "Akun", "Accounts", Icons.Outlined.Key),
     HomeFilterOption("CARD", "Kartu", "Cards", Icons.Outlined.CreditCard),
     HomeFilterOption("BANK", "Bank", "Banks", Icons.Outlined.AccountBalance),
@@ -169,6 +173,8 @@ fun HomeTab(
         )
         when (activeFilter) {
             "FAV" -> mostOpenedFirst.filter { it.isFavorite }
+            "EMAIL" -> mostOpenedFirst.filter { CredentialTemplates.resolveCategory(it.categoryType) == CredentialCategory.EMAIL }
+            "SOCIAL_MEDIA" -> mostOpenedFirst.filter { CredentialTemplates.resolveCategory(it.categoryType) == CredentialCategory.SOCIAL_MEDIA }
             "LOGIN" -> mostOpenedFirst.filter { CredentialTemplates.resolveCategory(it.categoryType) == CredentialCategory.LOGIN }
             "CARD" -> mostOpenedFirst.filter { CredentialTemplates.resolveCategory(it.categoryType) == CredentialCategory.CARD }
             "BANK" -> mostOpenedFirst.filter { CredentialTemplates.resolveCategory(it.categoryType) == CredentialCategory.BANK }
@@ -559,9 +565,11 @@ fun HomeTab(
                 Spacer(Modifier.height(4.dp))
 
                 val addItems = listOf(
-                    Triple(Icons.Outlined.Key, tr("Akun & Login", "Account & Login")) { onQuickAddCredential(CredentialCategory.LOGIN) },
+                    Triple(Icons.Outlined.Email, tr("Akun Email", "Email Account")) { onQuickAddCredential(CredentialCategory.EMAIL) },
+                    Triple(Icons.Outlined.AlternateEmail, tr("Media Sosial", "Social Media")) { onQuickAddCredential(CredentialCategory.SOCIAL_MEDIA) },
+                    Triple(Icons.Outlined.Key, tr("Akun & Website Lain", "Other Account / Web")) { onQuickAddCredential(CredentialCategory.LOGIN) },
+                    Triple(Icons.Outlined.AccountBalance, tr("Rekening Bank & E-Wallet", "Bank & E-Wallet")) { onQuickAddCredential(CredentialCategory.BANK) },
                     Triple(Icons.Outlined.CreditCard, tr("Kartu Debit / Kredit", "Debit / Credit Card")) { onQuickAddCredential(CredentialCategory.CARD) },
-                    Triple(Icons.Outlined.AccountBalance, tr("Rekening Bank", "Bank Account")) { onQuickAddCredential(CredentialCategory.BANK) },
                     Triple(Icons.Outlined.Badge, tr("Identitas (KTP / KK / Paspor)", "Identity (ID / Passport)")) { onQuickAddCredential(CredentialCategory.IDENTITY) },
                     Triple(Icons.Outlined.AccountBalanceWallet, tr("Dompet Kripto", "Crypto Wallet")) { onQuickAddCredential(CredentialCategory.CRYPTO) },
                     Triple(Icons.Outlined.Description, tr("Catatan", "Note")) { onQuickAddNote() }

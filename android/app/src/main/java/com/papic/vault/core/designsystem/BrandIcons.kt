@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.CreditCard
+import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Tune
@@ -57,9 +59,19 @@ object BrandIconResolver {
         val words = raw.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }.toSet()
 
         return when {
-            // Google & Gmail
+            // Google & Email providers
             "gmail" in raw || "google" in raw ->
                 BrandVisual("G", Color(0xFFFFFFFF), Color(0xFFF1F5F9), Color(0xFF1F2937), isGoogleG = true)
+            "yahoo" in raw || "ymail" in raw ->
+                BrandVisual("Y!", Color(0xFF6001D2), Color(0xFF420094))
+            "icloud" in raw ->
+                BrandVisual("iC", Color(0xFF38BDF8), Color(0xFF0284C7))
+            "proton" in raw ->
+                BrandVisual("PM", Color(0xFF6D4AFF), Color(0xFF4C28E0))
+            "linkedin" in raw ->
+                BrandVisual("in", Color(0xFF0A66C2), Color(0xFF004182))
+            "threads" in raw ->
+                BrandVisual("@", Color(0xFF18181B), Color(0xFF09090B))
 
             // Social Media & Popular Apps (Real bundled Vector Drawables!)
             "instagram" in raw || "insta" in raw || "ig" in words ->
@@ -202,6 +214,8 @@ fun BrandAvatarTile(
         }
     } else {
         val icon = when (category) {
+            CredentialCategory.EMAIL -> Icons.Rounded.Email
+            CredentialCategory.SOCIAL_MEDIA -> Icons.Rounded.AlternateEmail
             CredentialCategory.LOGIN -> Icons.Rounded.Key
             CredentialCategory.CARD -> Icons.Rounded.CreditCard
             CredentialCategory.BANK -> Icons.Rounded.AccountBalance
